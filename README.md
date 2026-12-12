@@ -40,7 +40,7 @@
 2. GitHub Actions가 글 정보와 이미지를 검사하고 정적 페이지 생성. 잘못된 시리즈·분류·순서나 빠진 이미지가 있으면 여기서 중단
 3. 검사를 통과한 페이지만 배포
 
-`src/main/java`와 `deploy/`는 글 정보를 DB로 관리하던 이전 구조의 API 코드이며 발행에 쓰이지 않음.
+글 정보를 Spring Boot API와 DB로 관리하던 이전 구조의 코드는 커밋 [`f9d805b`](https://github.com/gjaku1031/ken-blog/tree/f9d805b)에 있음.
 
 ## 기술 스택
 
