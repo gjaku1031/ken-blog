@@ -1,55 +1,58 @@
 import { readFileSync } from 'node:fs';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { loadContent } from './content.mjs';
 
 /**
- * 공개 생성·브라우저 검사에 사용하는 가상 글, 도식은 저장소 원고 표본 포함
+ * 공개 생성·브라우저 검사에 사용하는 가상 글 34편의 본문
  */
-export const fixture = {
-  version: 2,
-  categories: [
-    { id: 1, path: 'z-first', name: 'Z First', depth: 1, sortOrder: 0 },
-    { id: 2, path: 'z-first/child', name: 'Child Name', depth: 2, sortOrder: 2 },
-    { id: 3, path: 'a-last', name: 'A Last', depth: 1, sortOrder: 9 },
-  ],
-  posts: Array.from({ length: 34 }, (_, index) => ({
-    id: index + 1, slug: `fixture-${index + 1}`, title: `검사 글 ${index + 1}`, summary: '가상 공개 글',
-    publishedAt: '2026-01-01T00:00:00Z', publishedDate: '2026-01-01', section: 'TECH',
-    category: index % 2 ? { id: 3, path: 'a-last', name: 'A Last', depth: 1, sortOrder: 9 }
-      : { id: 2, path: 'z-first/child', name: 'Child Name', depth: 2, sortOrder: 2 },
-    tags: index % 2 ? ['plain'] : ['A|B'], series: null, relatedSeries: null, legacyPath: null,
-    body: `## 첫 제목\n\n본문 전용 검색어 needle-${index + 1}. [[검사 글 2]] [* 주석 설명]\n\n` +
-      '| ' + Array.from({ length: 16 }, (_, i) => `매우넓은열${i}`).join(' | ') + ' |\n' +
-      '| ' + Array(16).fill('---').join(' | ') + ' |\n| ' + Array(16).fill('long-value').join(' | ') + ' |\n\n' +
-      '<details>\n<summary>접힌 제목</summary>\n\n## 숨겨진 제목\n\n$x+y$\n\n</details>\n\n## 마지막 제목\n\n끝',
-  })),
-  series: [],
-};
+const bodies = Array.from({ length: 34 }, (_, index) =>
+  `## 첫 제목\n\n본문 전용 검색어 needle-${index + 1}. [[검사 글 2]] [* 주석 설명]\n\n` +
+  '| ' + Array.from({ length: 16 }, (_, i) => `매우넓은열${i}`).join(' | ') + ' |\n' +
+  '| ' + Array(16).fill('---').join(' | ') + ' |\n| ' + Array(16).fill('long-value').join(' | ') + ' |\n\n' +
+  '<details>\n<summary>접힌 제목</summary>\n\n## 숨겨진 제목\n\n$x+y$\n\n</details>\n\n## 마지막 제목\n\n끝');
 
 // 화면 밖 도식의 지연 렌더를 검사할 충분한 문서 길이
-fixture.posts[0].body += '\n\n' + '여백 문단\n\n'.repeat(50) + '```mermaid\ngraph TD\n A-->B\n```';
+bodies[0] += '\n\n' + '여백 문단\n\n'.repeat(50) + '```mermaid\ngraph TD\n A-->B\n```';
 
 /**
- * 가상 프로젝트의 대문 글
+ * 가상 프로젝트 소개 본문, 현재 원고의 두 고정 배치도 실제 브라우저 렌더 경로로 검증
  */
-const cover = { id: 35, slug: 'project-intro', title: '프로젝트 소개', order: 1 };
+const intro = ['## 프로젝트 소개\n\n프로젝트 본문', ...['doc-340352c9-5fde-4bae-bc0b-4ecd744719a8', 'project-8d420603-48bb-4e29-8983-e08a6e649f80']
+  .map(slug => readFileSync(new URL(`../../content/posts/${slug}.md`, import.meta.url), 'utf8').match(/```mermaid(?: [^\n]*)?\n(architecture-beta[\s\S]*?)\n```/)[0])].join('\n\n');
 
 /**
- * 가상 프로젝트의 공개 식별 정보
+ * 가상 글·프로젝트를 실제 원고와 같은 파일 형식으로 기록, 같은 폴더의 이전 내용은 삭제
+ *
+ * 분류 파일은 이름순과 다른 순서로 적어 저장 순서 유지 검사
  */
-const project = { id: 90, slug: 'demo', name: 'UI 검사 프로젝트', kind: 'PROJECT' };
-// 프로젝트와 옛 문서·강의 주소의 공개 이동 관계
-fixture.posts[0].legacyPath = 'course/old/chapters/first';
-fixture.posts.push({ ...fixture.posts[1], ...cover, section: 'PROJECT', category: null, tags: [],
-  body: '## 프로젝트 소개\n\n프로젝트 본문', legacyPath: 'project/demo/docs/intro',
-  series: { ...project, items: [cover], position: 1 } });
-fixture.series.push({ ...project, description: '검사 프로젝트 개요', sortOrder: 0,
-  projectStatus: 'DEV', startPeriod: '2026.01', endPeriod: null, stackBadges: [], cover, postCount: 1 });
+export async function writeFixture(folder) {
+  await rm(folder, { recursive: true, force: true });
+  await mkdir(join(folder, 'posts'), { recursive: true });
+  await writeFile(join(folder, 'categories.yml'), 'z-first: Z First\nz-first/child: Child Name\na-last: A Last\n');
+  await writeFile(join(folder, 'series.yml'), 'demo:\n  name: UI 검사 프로젝트\n  kind: project\n  description: 검사 프로젝트 개요\n  status: dev\n  start: 2026.01\n');
+  await Promise.all(bodies.map((body, index) => {
+    // 초 단위로 시각을 달리해 번호가 큰 글을 최신 글로 고정
+    const date = `2026-01-01 09:00:${String(index).padStart(2, '0')}`;
+    return writeFile(join(folder, `posts/fixture-${index + 1}.md`), `---\ntitle: 검사 글 ${index + 1}\nsummary: 가상 공개 글\ndate: ${date}\nstatus: published\n` +
+      (index % 2 ? 'category: a-last\ntags: [plain]\n' : 'category: z-first/child\ntags: [A|B]\n') +
+      // 프로젝트 소속 문서와 구분되는 다섯 공개 관련 글, 옛 강의 주소의 이동 관계
+      (index < 5 ? 'related: demo\n' : '') + (index ? '' : 'legacyPath: course/old/chapters/first\n') + `---\n${body}`);
+  }));
+  await writeFile(join(folder, 'posts/project-intro.md'), '---\ntitle: 프로젝트 소개\nsummary: 가상 공개 글\ndate: 2026-01-01 08:00\nstatus: published\n' +
+    `series: demo\norder: 1\nlegacyPath: project/demo/docs/intro\n---\n${intro}`);
+}
 
-// 프로젝트 소속 문서와 구분되는 다섯 공개 관련 글
-for (const post of fixture.posts.slice(0, 5)) post.relatedSeries = project;
-
-// 현재 원고의 두 고정 배치도 실제 브라우저 렌더 경로로 검증
-for (const slug of ['doc-340352c9-5fde-4bae-bc0b-4ecd744719a8', 'project-8d420603-48bb-4e29-8983-e08a6e649f80']) {
-  const body = readFileSync(new URL(`../../content/posts/${slug}.md`, import.meta.url), 'utf8');
-  const diagram = body.match(/```mermaid(?: [^\n]*)?\n(architecture-beta[\s\S]*?)\n```/)[0];
-  fixture.posts.at(-1).body += '\n\n' + diagram;
+/**
+ * 본문 렌더를 생략하고 템플릿만 검사할 생성 입력
+ */
+export async function fixtureSnapshot(html = '<p>공개 본문</p>') {
+  const folder = await mkdtemp(join(tmpdir(), 'ken-fixture-'));
+  try {
+    await writeFixture(folder);
+    const snapshot = await loadContent(folder);
+    snapshot.posts.forEach(post => { post.rendered = { html, headings: [], wikiTargets: [] }; });
+    return snapshot;
+  } finally { await rm(folder, { recursive: true, force: true }); }
 }

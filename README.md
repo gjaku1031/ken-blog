@@ -1,6 +1,6 @@
 # ken.blog
 
-프로젝트별 설계 문서(아키텍처·ERD·API 등)와 기술·학습 글을 한곳에서 읽고 관리하는 개인 개발 블로그. 원고는 이 저장소의 Markdown 파일로 관리하고, 공개 화면은 빌드 시 정적 페이지로 만들어 GitHub Pages에 배포함.
+프로젝트별 설계 문서(아키텍처·ERD·API 등)와 기술·학습 글을 한곳에서 읽고 관리하는 개인 개발 블로그. 원고는 이 저장소의 Markdown 파일로 관리하고, 글 정보와 이미지도 같은 저장소에 두며, 서버 없이 정적 페이지로 만들어 GitHub Pages에 배포함. 새 글을 쓰는 방법은 [content/README.md](content/README.md)에 있음.
 
 - 블로그: https://gjaku1031.github.io/ken-blog/
 - 프로젝트 소개(대문): https://gjaku1031.github.io/ken-blog/post/project-06840552-43a2-4870-83a9-d3e848c71d7e/
@@ -13,7 +13,7 @@
 | 기술·학습 기록 탐색 | 두 단계 분류·태그·검색으로 글을 찾고, 글 사이 링크로 관련 글을 오가며 읽기 |
 | 설계 도식 | Mermaid로 쓴 아키텍처·ERD를 기술 아이콘과 고정 배치로 렌더링하고, 확대 보기에서 드래그·휠·핀치로 세부 확인 |
 | 기술 문서 표현 | 코드 하이라이트·표·수식·주석, 라이트·다크 테마별 이미지 |
-| 원고 작성과 발행 | Git의 Markdown 원고로 본문을 쓰고, 관리 화면에서 제목·분류·소속·문서 순서·발행 상태 관리 |
+| 원고 작성과 발행 | 본문·제목·분류·소속·문서 순서·발행 상태·이미지를 모두 저장소 파일로 관리 |
 
 ## 화면
 
@@ -24,44 +24,30 @@
 
 설계 문서 화면. 프로젝트 문서를 정한 순서로 읽고, 도식은 확대 보기로 세부를 확인함.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/admin-dark.png">
-  <img src="docs/images/readme/admin-light.png" alt="관리 화면의 글 정보 편집 창. 제목·요약·분류·소속 프로젝트·문서 순서를 편집함" width="100%">
-</picture>
-
-관리 화면의 글 정보 편집. 본문은 Git 원고에서 고치고, 웹에서는 제목·요약·분류·소속·순서만 다룸.
-
 ## 핵심 문제와 결정
 
 | 문제 | 결정 |
 | --- | --- |
-| P1 변경 추적성: 원고의 변경을 검토하고 이력을 추적해야 함 | Git Markdown을 본문 정본으로 두고, API에는 본문 경로를 두지 않음 |
-| P2 열람 성능: 해외 리전의 소형 VM에서도 본문이 빠르게 보이고, 독자 요청이 서버 부하가 되지 않아야 함 | 공개 페이지를 빌드 시 정적 생성해 GitHub Pages로 제공 |
-| P3 발행 일관성: Git 원고·DB 글 정보·디스크 이미지가 서로 다른 시점의 자료로 섞이지 않아야 함 | 공개 데이터의 revision을 빌드 전후로 비교하고, 검증을 통과한 산출물만 배포 |
+| P1 변경 추적성: 원고의 변경을 검토하고 이력을 추적해야 함 | 본문과 글 정보를 모두 Git 파일로 관리 |
+| P2 열람 성능: 본문이 빠르게 보이고, 운영할 서버가 없어야 함 | 공개 페이지를 빌드 시 정적 생성해 GitHub Pages로 제공 |
+| P3 발행 일관성: 원고·글 정보·이미지가 서로 다른 시점의 자료로 섞이지 않아야 함 | 한 커밋의 파일만으로 빌드하고, 검증을 통과한 산출물만 배포 |
 
 대안과 대가, 검증은 [주요 기술적 의사결정](https://gjaku1031.github.io/ken-blog/post/doc-267e2237-7f38-4ea1-b04b-7c51d456c2b4/)에 있음.
 
-## 아키텍처
+## 발행 흐름
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/architecture-dark.png">
-  <img src="docs/images/readme/architecture-light.png" alt="전체 구성도. GitHub(원고 저장·사이트 빌드·Pages), Oracle Cloud ARM VM(Caddy·Spring Boot API·이미지 디스크), OCI 관리형 MySQL의 세 배포 경계와 열람·관리·빌드·API 자동 배포 경로" width="100%">
-</picture>
+1. `content/`의 원고·글 정보·이미지를 고쳐 `main`에 push
+2. GitHub Actions가 글 정보와 이미지를 검사하고 정적 페이지 생성. 잘못된 시리즈·분류·순서나 빠진 이미지가 있으면 여기서 중단
+3. 검사를 통과한 페이지만 배포
 
-- **열람**: 독자는 GitHub Pages의 정적 HTML을 읽음. 본문 표시에 API 요청이 필요 없음
-- **관리**: Pages의 관리 화면이 Caddy를 거쳐 Spring Boot API를 호출하고, API가 MySQL과 이미지 디스크를 다룸
-- **빌드**: Node 빌더가 Git 원고와 API의 공개 스냅샷·이미지를 모아 페이지를 만들고 Pages에 배포함. API 이미지는 CI가 검사한 뒤 운영 서버에 자동으로 배포함
-
-구성 요소와 일관성 보장 범위는 [아키텍처](https://gjaku1031.github.io/ken-blog/post/doc-340352c9-5fde-4bae-bc0b-4ecd744719a8/)에 있음.
+`src/main/java`와 `deploy/`는 글 정보를 DB로 관리하던 이전 구조의 API 코드이며 발행에 쓰이지 않음.
 
 ## 기술 스택
 
 | 영역 | 기술 |
 | --- | --- |
-| API | Java 25, Spring Boot 4.1 |
-| DB | MySQL |
 | 사이트 빌드 | Node 24, TypeScript, Mermaid 12 |
-| 배포 | GitHub Actions, Docker Compose, Caddy |
+| 배포 | GitHub Actions, GitHub Pages |
 
 ## 문서
 

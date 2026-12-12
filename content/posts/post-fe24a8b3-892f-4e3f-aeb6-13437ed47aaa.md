@@ -1,3 +1,13 @@
+---
+title: "HTTPS: TLS가 연결에 자물쇠를 채우는 과정"
+summary: HTTPS의 자물쇠가 무엇을 지키는지, 인증서 체인을 어떻게 검증하는지, TLS 1.3이 왕복을 어떻게 줄였는지 openssl과 curl로 따라가 봤다.
+date: 2026-10-24 06:03:16
+status: published
+category: network/http
+tags: [HTTP, HTTPS, TLS]
+series: http-journey
+order: 9
+---
 [0편](/ken-blog/post/post-df978c72-44d3-4e81-b572-8834cd0646c3/)에서 curl로 시간을 재 봤을 때 TLS 핸드셰이크가 TCP 연결보다 몇 배 오래 걸렸다. 자물쇠 하나 채우는 데 무슨 일을 그렇게 하는 걸까. 생각해 보니 주소창의 자물쇠 아이콘이 정확히 무엇을 보증하는지도 설명하지 못했다. 이번 편은 HTTPS의 S, TLS를 따라갔다.
 
 ## 지도에서 이번 구간

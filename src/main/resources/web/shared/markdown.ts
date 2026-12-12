@@ -19,12 +19,12 @@ export type RenderOptions = {
   /**
    * 첨부 ID의 공개 주소 해석기
    */
-  attachmentUrl?: (id: number) => string | null;
+  attachmentUrl?: (id: string) => string | null;
 
   /**
    * 공개 이미지 헤더의 화면 기준 크기, 테마별 이미지 비율 예약
    */
-  attachmentSize?: (id: number) => {
+  attachmentSize?: (id: string) => {
     /**
      * 화면 너비 픽셀
      */
@@ -84,7 +84,7 @@ export type RenderResult = {
   /**
    * 첨부 ID 목록
    */
-  attachmentIds: number[];
+  attachmentIds: string[];
 
   /**
    * 위키 대상 제목 목록

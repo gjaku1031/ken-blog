@@ -1,5 +1,5 @@
 /**
- * GitHub Pages 프로젝트 기준 경로
+ * 공개 사이트 기준 경로
  */
 export const BASE = '/ken-blog/';
 

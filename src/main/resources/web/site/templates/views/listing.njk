@@ -1,9 +1,8 @@
-{# 글 목록·검색·분류 필터와 작성 진입 #}<main id="main-content" class="page-container {{ 'search-page' if searching else 'tech-page posts-page' }}">
+{# 글 목록·검색·분류 필터 #}<main id="main-content" class="page-container {{ 'search-page' if searching else 'tech-page posts-page' }}">
   <div class="content-grid">
     <section class="feed-column">
       <div class="section-heading">
         <h1>{{ heading }}</h1>
-        {% if section == "Posts" %}<button class="write-button" type="button" data-admin-write data-post-create="TECH" hidden>글쓰기</button>{% endif %}
       </div>
       {# 현재 검색어·결과 건수 표시 위치 #}{% if searching %}<p id="search-filter" class="active-filters" role="status" aria-live="polite" aria-atomic="true">
       </p>{% endif %}

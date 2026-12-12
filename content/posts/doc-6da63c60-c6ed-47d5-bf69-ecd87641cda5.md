@@ -1,3 +1,11 @@
+---
+title: API 설계
+summary: 앱과 Spring Boot 사이 REST API와 서버 간 WebSocket 계약, 인증 경계
+date: 2026-10-09 19:09:31
+status: published
+series: vowser
+order: 5
+---
 API는 앱이 호출하는 Spring Boot의 REST API와, Spring Boot가 에이전트 서버를 부르는 WebSocket 메시지 두 층으로 나뉨. 경로 API는 REST 요청을 WebSocket 메시지로 바꿔 전달하고 응답을 기다리며(P1·P2), 경로의 단계 구조는 앱의 기록기·에이전트의 저장소·앱의 실행기가 함께 쓰는 계약임. 전체 경로와 필드의 원본은 코드임.[* 경로 API 컨트롤러(`PathManagementController.java`) · 음성 API 컨트롤러(`SpeechController.java`) · 인증 API 컨트롤러(`AuthController.java`) · 에이전트 메시지 처리(`main.py`) · 단계 모델(`step.py`)]
 
 ## 설계 원칙

@@ -16,11 +16,6 @@ const root = resolve(import.meta.dirname, "../../../..");
 const source = join(root, "src/main/resources/web");
 
 /**
- * 관리자 번들 출력 디렉터리
- */
-const adminOutput = join(root, "build/admin-assets");
-
-/**
  * 공개 번들 출력 디렉터리
  */
 const publicOutput = join(root, "build/public-assets");
@@ -29,26 +24,25 @@ const publicOutput = join(root, "build/public-assets");
  * TS·CSS를 해시 이름 자산으로 컴파일함
  * HTML은 Node의 페이지 생성 단계에서 조립함
  */
-async function compile(name, entry, output, publicPath) {
-  await rm(output, { recursive: true, force: true });
-  await mkdir(output, { recursive: true });
-  const inputs = { [name]: entry };
-  if (name === 'public') { inputs.article = join(source, 'public/article.ts'); inputs.forms = join(source, 'shared/forms.css'); }
-  const result = await build({ entryPoints: inputs, outdir: output,
+async function compile() {
+  await rm(publicOutput, { recursive: true, force: true });
+  await mkdir(publicOutput, { recursive: true });
+  const inputs = { public: join(source, 'public/main.ts'), article: join(source, 'public/article.ts') };
+  const result = await build({ entryPoints: inputs, outdir: publicOutput,
     bundle: true, splitting: true, format: "esm", platform: "browser", target: "es2022", minify: true,
-    entryNames: "[name]-[hash]", chunkNames: "chunk-[hash]", assetNames: "asset-[hash]", publicPath,
+    entryNames: "[name]-[hash]", chunkNames: "chunk-[hash]", assetNames: "asset-[hash]", publicPath: sitePath('assets'),
     loader: { ".woff": "file", ".woff2": "file", ".ttf": "file", ".svg": "file" }, metafile: true, logLevel: "warning" });
-  const entryOutput = Object.entries(result.metafile.outputs).find(([, value]) =>
-    value.entryPoint && resolve(value.entryPoint) === entry);
-  if (!entryOutput?.[1].cssBundle) throw new Error(`${name} JS/CSS 자산이 필요합니다.`);
-  const paths = { js: basename(entryOutput[0]), css: basename(entryOutput[1].cssBundle) };
-  if (name === 'public') {
-    const article = Object.entries(result.metafile.outputs).find(([, value]) => value.entryPoint && resolve(value.entryPoint) === inputs.article);
-    const forms = Object.entries(result.metafile.outputs).find(([, value]) => value.entryPoint && resolve(value.entryPoint) === inputs.forms);
-    if (!article?.[1].cssBundle || !forms) throw new Error('본문·폼 자산 누락');
-    paths.articleJs = basename(article[0]); paths.articleCss = basename(article[1].cssBundle); paths.formsCss = basename(forms[0]);
-  }
-  return paths;
+
+  /**
+   * 진입 파일에서 나온 JS와 함께 추출된 CSS 이름 조회
+   */
+  const assets = entry => {
+    const found = Object.entries(result.metafile.outputs).find(([, value]) => value.entryPoint && resolve(value.entryPoint) === entry);
+    if (!found?.[1].cssBundle) throw new Error('JS/CSS 자산 누락');
+    return { js: basename(found[0]), css: basename(found[1].cssBundle) };
+  };
+  const main = assets(inputs.public), article = assets(inputs.article);
+  return { js: main.js, css: main.css, articleJs: article.js, articleCss: article.css };
 }
 
 /**
@@ -78,16 +72,16 @@ export async function webAssetsKey() {
   const hash = createHash("sha256").update(`${process.version}:${process.platform}:${process.arch}`);
   for (const path of ["package.json", "package-lock.json", "tsconfig.json", "src/main/resources/web/build.mjs"])
     hash.update(path).update(await readFile(join(root, path)));
-  for (const name of ["admin", "public", "shared"]) hash.update(name).update(JSON.stringify(await fileHashes(join(source, name))));
+  for (const name of ["public", "shared"]) hash.update(name).update(JSON.stringify(await fileHashes(join(source, name))));
   return hash.digest("hex");
 }
 
 /**
- * 입력과 모든 출력이 일치하는 번들만 재사용하고, 누락·손상 시 두 번들을 다시 생성
+ * 입력과 모든 출력이 일치하는 번들만 재사용하고, 누락·손상 시 다시 생성
  *
  * 1. 소스·의존성·실행 환경의 입력 해시 계산
  * 2. 입력 해시와 모든 출력 파일 해시가 일치할 때만 재사용
- * 3. 캐시 누락·손상이면 관리자·공개 번들 재생성
+ * 3. 캐시 누락·손상이면 번들 재생성
  * 4. 재생성된 파일 해시와 진입 자산 목록 기록
  */
 export async function buildWebAssets() {
@@ -97,21 +91,16 @@ export async function buildWebAssets() {
     // 입력 해시와 모든 출력 파일 해시가 일치할 때만 재사용
     const saved = JSON.parse(await readFile(manifestFile, "utf8"));
     if (saved.key === key) {
-      const files = { admin: await fileHashes(adminOutput), public: await fileHashes(publicOutput) };
-      if (JSON.stringify(files) === JSON.stringify(saved.files) && ["admin", "public"].every(name => {
-        const required = name === 'public' ? ['js', 'css', 'articleJs', 'articleCss', 'formsCss'] : ['js', 'css'];
-        return required.every(key => files[name][saved.entries?.[name]?.[key]]);
-      })) {
+      const files = await fileHashes(publicOutput);
+      if (JSON.stringify(files) === JSON.stringify(saved.files) && ['js', 'css', 'articleJs', 'articleCss'].every(name => files[saved.entries?.[name]])) {
         console.log(`프론트 번들 재사용: ${key}`);
         return saved.entries;
       }
     }
   } catch { /* 캐시 없이도 같은 빌드가 가능하도록 재생성 */ }
-  // 캐시 누락·손상이면 관리자·공개 번들 재생성
-  const entries = {};
-  entries.admin = await compile("admin", join(source, "admin/main.ts"), adminOutput, sitePath('assets'));
-  entries.public = await compile("public", join(source, "public/main.ts"), publicOutput, sitePath('assets'));
-  const files = { admin: await fileHashes(adminOutput), public: await fileHashes(publicOutput) };
+  // 캐시 누락·손상이면 번들 재생성
+  const entries = await compile();
+  const files = await fileHashes(publicOutput);
   // 재생성된 파일 해시와 진입 자산 목록 기록
   await writeFile(manifestFile, JSON.stringify({ key, entries, files }));
   console.log(`프론트 번들 생성: ${key}`);

@@ -4,24 +4,14 @@ import { readFile, mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { generateSite } from '../../src/main/resources/web/site/generate.ts';
-import { normalizeSnapshot } from './capture.mjs';
-import { fixture } from './fixture.mjs';
-
-// 공개 분류 외의 이름이 산출물에 섞이지 않는 입력 계약 검증
-test('snapshot preserves category order and rejects non-public category paths', () => {
-  assert.deepEqual(normalizeSnapshot(fixture, true).categories, fixture.categories);
-  assert.equal(normalizeSnapshot(fixture, true).posts[0].category.sortOrder, 2);
-  assert.throws(() => normalizeSnapshot({ ...fixture, categories: [...fixture.categories, { ...fixture.categories[0], path: 'private' }] }, true));
-});
+import { fixtureSnapshot } from './fixture.mjs';
 
 // 실제 템플릿으로 유효 공개 분류·태그·본문과 이전 경로 산출 검증
 test('representative site keeps public names, tags and canonical routes', async () => {
   const output = await mkdtemp(join(tmpdir(), 'ken-site-test-'));
   try {
-    const snapshot = normalizeSnapshot(fixture, true);
-    snapshot.posts.forEach(post => { post.rendered = { html: '<p>본문 검색어</p>', headings: [], wikiTargets: [] }; });
-    await generateSite({ snapshot, assets: { css: 'public.css', js: 'public.js' }, adminHref: '/ken-blog/manage/',
-      admin: { apiBase: '', css: 'admin.css', js: 'admin.js' } }, output);
+    const snapshot = await fixtureSnapshot('<p>본문 검색어</p>');
+    await generateSite({ snapshot, assets: { css: 'public.css', js: 'public.js' } }, output);
     const html = await readFile(join(output, 'posts/index.html'), 'utf8');
     assert.ok(html.indexOf('data-category-link="z-first"') < html.indexOf('data-category-link="a-last"'));
     assert.match(html, /Child Name/);
@@ -37,9 +27,8 @@ test('representative site keeps public names, tags and canonical routes', async 
     assert.doesNotMatch(related, /project-intro|fixture-6/);
     const ordinary = await readFile(join(output, 'post/fixture-1/index.html'), 'utf8');
     assert.doesNotMatch(ordinary, /related-posts-nav/);
-    // 공개·이동·관리 문서가 모두 같은 파비콘을 가리키고 그 파일이 산출물에 있음
-    const manage = await readFile(join(output, 'manage/index.html'), 'utf8');
-    for (const document of [html, redirect, manage])
+    // 공개·이동 문서가 모두 같은 파비콘을 가리키고 그 파일이 산출물에 있음
+    for (const document of [html, redirect])
       for (const name of ['favicon-48.png', 'favicon.svg', 'apple-touch-icon.png']) {
         assert.ok(document.includes(`href="/ken-blog/assets/${name}"`), name);
         assert.ok((await stat(join(output, 'assets', name))).size > 0, name);
@@ -72,13 +61,12 @@ test('muted text meets normal-text contrast in both themes', async () => {
 test('wiki aliases produce one backlink per source document', async () => {
   const output = await mkdtemp(join(tmpdir(), 'ken-backlink-'));
   try {
-    const snapshot = normalizeSnapshot(fixture, true);
-    snapshot.posts.forEach(post => { post.rendered = { html: '', headings: [], wikiTargets: [] }; });
-    snapshot.posts[1].title = 'Target';
-    snapshot.posts[0].rendered.wikiTargets = ['Target', 'target', 'TARGET'];
-    snapshot.posts[2].rendered.wikiTargets = ['target'];
-    await generateSite({ snapshot, assets: { css: 'public.css', js: 'public.js' }, adminHref: '/ken-blog/manage/',
-      admin: { apiBase: '', css: 'admin.css', js: 'admin.js' } }, output);
+    const snapshot = await fixtureSnapshot('');
+    const post = slug => snapshot.posts.find(item => item.slug === slug);
+    post('fixture-2').title = 'Target';
+    post('fixture-1').rendered.wikiTargets = ['Target', 'target', 'TARGET'];
+    post('fixture-3').rendered.wikiTargets = ['target'];
+    await generateSite({ snapshot, assets: { css: 'public.css', js: 'public.js' } }, output);
     const html = await readFile(join(output, 'post/fixture-2/index.html'), 'utf8');
     const backlinks = html.match(/<[^>]+class="post-backlinks[\s\S]*?<\/section>/)?.[0] ?? '';
     assert.equal((backlinks.match(/href="\/ken-blog\/post\/fixture-1\/"/g) ?? []).length, 1);

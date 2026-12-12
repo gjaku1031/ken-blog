@@ -1,4 +1,4 @@
-/* 공개·관리 공통 헤더와 검색·테마 전환 */
+/* 공통 헤더와 검색·테마 전환 */
 /* 테마 스위치 상태 */
 .theme-icon-moon, :root[data-theme="dark"] .theme-icon-sun { display:none; }
 :root[data-theme="dark"] .theme-icon-moon { display:inline-flex; }
@@ -16,9 +16,6 @@
 .main-nav a[aria-current="page"] { color: var(--text); font-weight: 700; }
 /* 헤더 검색·탐색·동작 */
 .header-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
-.header-text-button:hover { background: var(--soft); }
-/* 헤더 검색·탐색·동작 */
-.header-text-button { border: 0; background: none; border-radius: 6px; padding: 7px 9px; color: var(--muted); white-space: nowrap; font-size: 14px; }
 /* 화면 폭에 맞춘 배치 조정 */
 @media (max-width: 760px) {.header-inner { min-height: 0; flex-wrap: wrap; gap: 0; padding: 7px 16px 0; }
 .brand { margin-right: auto; font-size: 19px; }
@@ -31,7 +28,7 @@
 .brand { font-size: 17px; gap: 4px; }
 .brand svg { width: 23px; height: 23px; }
 .main-nav { gap: 16px; }
-.main-nav a, .header-text-button { font-size: 13px; }
+.main-nav a { font-size: 13px; }
 }
 .header-search-unit { display: flex; align-items: center; flex: 0 0 40px; width: 40px; height: 40px; min-width: 0; overflow: hidden;
   border: 1px solid transparent; border-radius: 20px; background: transparent;
@@ -94,5 +91,3 @@
 }
 /* 공통 페이지 틀 */
 .site-header { flex-shrink:0; font:400 15px/1.6 var(--font-sans),system-ui,sans-serif; }
-/* 헤더 검색·탐색·동작 */
-.header-text-button[aria-current="page"] { color:var(--accent-d); }

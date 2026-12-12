@@ -1,23 +1,12 @@
 import { sitePath } from './site-path';
-import { mutate, clearCsrf, HttpError } from './admin-api';
 
 /**
- * 관리자 여부에 따라 작성·로그아웃 버튼과 관리 링크 갱신
- */
-export function updateHeaderSession(admin: boolean): void {
-  document.querySelectorAll<HTMLElement>('[data-admin-write], #logout').forEach(element => { element.hidden = !admin; });
-  const link = document.getElementById('admin-link');
-  if (link) link.textContent = admin ? '관리' : '관리자';
-}
-
-/**
- * 공개 페이지와 관리자 화면에서 같은 검색·테마·로그아웃 동작을 사용함
+ * 모든 공개 페이지에서 같은 검색·테마 동작을 사용함
  *
  * 1. 첫 페인트에 적용된 테마를 이어받고 사용자 전환 연결
  * 2. 검색 기록·페이지 이동·빈 검색어 처리를 화면에 맞춰 선택
  * 3. 검색 열기·닫기·키보드·제출 동작 연결
  * 4. 한글 조합 중에는 이동을 보류하고 검색을 지연 실행
- * 5. 로그아웃 또는 세션 만료 시 헤더 인증 상태 갱신
  */
 export function connectHeader(options: {
   /**
@@ -29,16 +18,6 @@ export function connectHeader(options: {
    * 테마 변경 반영 콜백
    */
   onThemeChange?: (theme: 'light' | 'dark') => void;
-
-  /**
-   * 로그아웃 후 화면 갱신 콜백
-   */
-  onLogout?: () => void;
-
-  /**
-   * 작업 실패 안내 콜백
-   */
-  onError?: (error: Error) => void;
 } = {}): void {
   /**
    * head에서 결정한 테마를 이어받고, 사용자 조작만 저장함
@@ -151,18 +130,4 @@ export function connectHeader(options: {
       if (document.activeElement === document.body) search.focus({ preventScroll: true });
     });
   }
-  // 로그아웃 또는 세션 만료 시 헤더 인증 상태 갱신
-  document.getElementById('logout')?.addEventListener('click', async () => {
-    const button = document.getElementById('logout') as HTMLButtonElement;
-    button.disabled = true;
-    try {
-      await mutate('/auth/logout', 'POST');
-      clearCsrf(); updateHeaderSession(false); options.onLogout?.();
-    } catch (error) {
-      if (error instanceof HttpError && error.status === 401) {
-        clearCsrf(); updateHeaderSession(false); options.onLogout?.();
-      } else options.onError?.(error instanceof Error ? error : new Error('로그아웃에 실패했습니다.'));
-    } finally { button.disabled = false; }
-  });
-
 }

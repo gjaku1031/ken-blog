@@ -1,3 +1,13 @@
+---
+title: "프록시와 X-Forwarded-For: 대신 받아 주는 서버"
+summary: 리버스 프록시 뒤의 서버가 보는 상대는 프록시다. X-Forwarded-For로 원래 IP를 넘기는 방식과 위조된 값을 걸러 내는 법을 nginx로 확인했다.
+date: 2026-10-24 06:03:16
+status: published
+category: network/http
+tags: [HTTP, 프록시, X-Forwarded-For]
+series: http-journey
+order: 8
+---
 [0편](/ken-blog/post/post-df978c72-44d3-4e81-b572-8834cd0646c3/)에서 "서버가 보는 상대방은 바로 앞 칸"이라는 말이 계속 걸렸다. 그렇다면 내가 만든 API에서 `request.getRemoteAddr()`로 IP를 읽으면 사용자 IP가 아니라 프록시 IP가 나오는 걸까. 그리고 사용자 IP를 대신 알려 준다는 `X-Forwarded-For`는 믿어도 되는 값일까. 이번 편은 그 두 질문을 따라갔다.
 
 ## 지도에서 이번 구간

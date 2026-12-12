@@ -4,9 +4,8 @@ import "../shared/stack-icons.css";
 import "./style.css";
 import "../shared/header.css";
 import "../shared/category-tree.css";
-import { connectHeader, updateHeaderSession } from "../shared/header";
+import { connectHeader } from "../shared/header";
 import { connectSearch } from "./search";
-import { request } from "../shared/admin-api";
 import { connectImageZoom } from "../shared/image-zoom";
 
 /**
@@ -80,22 +79,12 @@ function filterCards(): void {
   const empty = document.querySelector<HTMLElement>("#filter-empty");
   if (empty) empty.hidden = visible > 0 || cards.length === 0;
 }
-// 공통 헤더를 현재 화면의 검색·테마·로그아웃 동작에 연결
+// 공통 헤더를 현재 화면의 검색·테마 동작에 연결
 connectHeader({
   onSearch: filterCards,
   onThemeChange: () => document.dispatchEvent(new Event('site-theme')),
-  onLogout: () => { isAdmin = false; document.querySelectorAll<HTMLDialogElement>('dialog.edit-dialog').forEach(dialog => dialog.close()); },
-  onError: error => window.alert(error.message),
 });
 filterCards();
-
-// 세션 조회 결과로 관리자 전용 동작 표시 여부 결정
-void request<{
-/**
- * 계정 권한
- */
-role: string
-}>('/auth/me').then(user => { isAdmin = user.role === 'ADMIN'; updateHeaderSession(isAdmin); }).catch(() => updateHeaderSession(false));
 
 // 분류 트리의 접힘 상태와 접근성 속성을 함께 갱신
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-category-toggle]')) {
@@ -115,57 +104,3 @@ const category = query.get('category');
 for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-category-link]')) {
   if (link.dataset.categoryLink === category) link.setAttribute('aria-current', 'page');
 }
-/**
- * 현재 화면에서 확인한 관리자 권한
- */
-let isAdmin = false;
-
-/**
- * 최초 작성·수정 요청이 공유하는 폼 스타일 로딩
- */
-let formStyles: Promise<void> | undefined;
-
-/**
- * 첫 작성 요청에서 불러온 대화상자 열기 함수
- */
-let creator: Promise<ReturnType<typeof import('./post-create').connectPostCreator>> | undefined;
-
-/**
- * 첫 수정 요청에서 불러온 대화상자 열기 함수
- */
-let editor: Promise<ReturnType<typeof import('./post-edit').connectPostEditor>> | undefined;
-
-/**
- * 작성·수정 폼 스타일을 한 번만 로딩, 실패한 요청은 다음 클릭에서 재시도
- */
-function loadFormStyles(): Promise<void> {
-  formStyles ??= new Promise<void>((resolve, reject) => {
-    // 이미 열린 다른 폼에서도 같은 스타일 요소 재사용
-    const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = document.body.dataset.formsCss!;
-    link.onload = () => resolve();
-    link.onerror = () => { link.remove(); reject(new Error('편집 화면을 불러오지 못했습니다.')); };
-    document.head.append(link);
-  }).catch(error => { formStyles = undefined; throw error; });
-  return formStyles;
-}
-
-// 권한 확인 후 실제 클릭 시에만 해당 폼 코드와 공통 스타일 로딩
-document.addEventListener('click', async event => {
-  const trigger = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-post-create],[data-post-edit],[data-project-edit]') : null;
-  if (!trigger || !isAdmin || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-  event.preventDefault();
-  try {
-    // 작성과 수정은 개별 청크로 받고 스타일 로딩 작업만 공유
-    if (trigger.hasAttribute('data-post-create')) {
-      creator ??= Promise.all([import('./post-create'), loadFormStyles()])
-        .then(([module]) => module.connectPostCreator()).catch(error => { creator = undefined; throw error; });
-      const open = await creator;
-      if (isAdmin) await open(trigger);
-    } else {
-      editor ??= Promise.all([import('./post-edit'), loadFormStyles()])
-        .then(([module]) => module.connectPostEditor()).catch(error => { editor = undefined; throw error; });
-      const open = await editor;
-      if (isAdmin) await open(trigger);
-    }
-  } catch (error) { window.alert(error instanceof Error ? error.message : '편집 화면을 불러오지 못했습니다.'); }
-});

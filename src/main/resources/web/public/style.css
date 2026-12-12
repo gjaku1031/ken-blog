@@ -211,10 +211,8 @@ h1, h2, h3 { word-break: keep-all; line-height: 1.35; }
 .projects-page { width: min(100% - 64px, var(--page-width-wide)); }
 }
 .write-button { display:inline-flex; align-items:center; justify-content:center; }
-.write-button[hidden] { display:none; }
 .projects-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; }
 /* 핸드오프의 목록 도구와 두 단계 분류 경로. */
-.section-heading > .write-button { margin-left:auto; }
 .write-button { height:32px; padding:0 12px; border:1px solid var(--line2); border-radius:6px; background:var(--card); color:var(--text); font-size:13px; font-weight:500; }
 .write-button:hover { background:var(--soft); color:var(--text); }
 /* 분류 트리·접기·건수 */

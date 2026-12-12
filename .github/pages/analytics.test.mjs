@@ -5,30 +5,26 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { generateSite } from '../../src/main/resources/web/site/generate.ts';
-import { normalizeSnapshot } from './capture.mjs';
-import { fixture } from './fixture.mjs';
+import { fixtureSnapshot } from './fixture.mjs';
 
 /**
- * 외부 API·서비스 계정 없이 공개 템플릿을 검사할 입력
+ * 서비스 계정 없이 공개 템플릿을 검사할 입력
  */
-function input(gaMeasurementId) {
-  const snapshot = normalizeSnapshot(fixture, true);
-  snapshot.posts.forEach(post => { post.rendered = { html: '<p>공개 본문</p>', headings: [], wikiTargets: [] }; });
-  return { snapshot, gaMeasurementId, assets: { css: 'public.css', js: 'public.js' }, adminHref: '/ken-blog/manage/',
-    admin: { apiBase: '', css: 'admin.css', js: 'admin.js' } };
+async function input(gaMeasurementId) {
+  return { snapshot: await fixtureSnapshot(), gaMeasurementId, assets: { css: 'public.css', js: 'public.js' } };
 }
 
 // 공개 페이지에만 태그를 생성하고 운영 출처에서 기본 page_view 명령을 한 번만 구성
 test('GA4 runs only on public production pages and never sends duplicate page views', async () => {
   const output = await mkdtemp(join(tmpdir(), 'ken-ga4-'));
   try {
-    await generateSite(input(' G-TEST123456 '), output);
+    await generateSite(await input(' G-TEST123456 '), output);
     for (const path of ['posts/index.html', 'projects/index.html', 'search/index.html', 'post/fixture-1/index.html']) {
       const html = await readFile(join(output, path), 'utf8');
       assert.equal((html.match(/googletagmanager\.com\/gtag\/js/g) ?? []).length, 1, path);
       assert.doesNotMatch(html, /private_key|GA4_SERVICE_ACCOUNT_JSON_BASE64|client_email/);
     }
-    for (const path of ['index.html', 'manage/index.html', 'posts/new/index.html', 'projects/new/index.html', 'post/index.html']) {
+    for (const path of ['index.html', 'post/index.html']) {
       const html = await readFile(join(output, path), 'utf8');
       assert.doesNotMatch(html, /googletagmanager|window\.gtag|G-TEST123456/, path);
     }
@@ -61,11 +57,11 @@ test('GA4 is optional and rejects malformed measurement IDs before writing pages
   const output = await mkdtemp(join(tmpdir(), 'ken-ga4-input-'));
   try {
     for (const value of ['123456789', 'G-', 'G-ID\"/><script>alert(1)</script>', 'G-ID\nINJECTED']) {
-      await assert.rejects(generateSite(input(value), output), /GA_MEASUREMENT_ID/);
+      await assert.rejects(generateSite(await input(value), output), /GA_MEASUREMENT_ID/);
       assert.deepEqual(await readdir(output), []);
     }
     for (const value of [undefined, '']) {
-      await generateSite(input(value), output);
+      await generateSite(await input(value), output);
       assert.doesNotMatch(await readFile(join(output, 'posts/index.html'), 'utf8'), /googletagmanager|window\.gtag/);
     }
   } finally { await rm(output, { recursive: true, force: true }); }

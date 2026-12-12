@@ -1,3 +1,13 @@
+---
+title: "캐시와 Cache-Control: 다시 묻지 않아도 되는 응답"
+summary: 응답을 얼마나 보관해도 되는지 정하는 Cache-Control과 ETag, 304 재검증을 로컬 서버와 브라우저로 직접 확인했다.
+date: 2026-10-24 06:03:16
+status: published
+category: network/http
+tags: [HTTP, 캐시, Cache-Control]
+series: http-journey
+order: 6
+---
 [0편](/ken-blog/post/post-df978c72-44d3-4e81-b572-8834cd0646c3/)에서 지도를 그릴 때 "브라우저는 네트워크에 나가기 전에 저장된 응답부터 확인한다"고 적었다. 그런데 나는 API를 만들면서 응답 헤더에 `Cache-Control`을 직접 붙여 본 적이 없다. 안 붙이면 저장을 안 하는 건지, `no-cache`는 이름 그대로 저장하지 말라는 뜻인지부터 헷갈렸다. 그래서 응답을 "다시 묻지 않고 써도 되는지"를 누가, 무엇을 보고 정하는지 정리해 봤다.
 
 ## 지도에서 이번 구간

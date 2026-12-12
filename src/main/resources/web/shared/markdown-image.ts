@@ -6,9 +6,9 @@ import { parseAnnotationDocument } from "./markdown-details";
  */
 export type ImageAlt = {
   /**
-   * 다크 테마 첨부 ID
+   * 다크 테마 이미지 이름
    */
-  darkAttachmentId?: number;
+  darkAttachmentId?: string;
 
   /**
    * 이미지 설명
@@ -59,7 +59,7 @@ type ImageNode = {
 /**
  * 내부 첨부 주소 패턴
  */
-const attachmentUrl = /^attachment:([1-9]\d*)$/;
+const attachmentUrl = /^attachment:([a-z0-9]+(?:-[a-z0-9]+)*)$/;
 
 /**
  * 이미지 너비·정렬 메타데이터 패턴
@@ -69,22 +69,19 @@ const metadata = /^([\s\S]*)\|w=(20|[2-9]\d|100)\|a=(left|center|right)$/;
 /**
  * 다크 이미지·너비·정렬 메타데이터 패턴
  */
-const pairedMetadata = /^([\s\S]*)\|dark=([1-9]\d*)\|w=(20|[2-9]\d|100)\|a=(left|center|right)$/;
+const pairedMetadata = /^([\s\S]*)\|dark=([a-z0-9]+(?:-[a-z0-9]+)*)\|w=(20|[2-9]\d|100)\|a=(left|center|right)$/;
 
 /**
- * 정확한 내부 주소의 양수 안전 정수 ID만 허용하며 외부 URL·인코딩 변형은 거부함
+ * 영문 소문자·숫자와 - 로 된 이미지 파일 이름만 허용하며 외부 URL·경로·인코딩 변형은 거부함
  */
-export function parseAttachmentId(url: string): number | null {
-  const match = attachmentUrl.exec(url);
-  if (!match) return null;
-  const id = Number(match[1]);
-  return Number.isSafeInteger(id) && id > 0 ? id : null;
+export function parseAttachmentId(url: string): string | null {
+  return attachmentUrl.exec(url)?.[1] ?? null;
 }
 
 /**
  * remark가 해석한 alt의 오른쪽에 있는 정확한 메타 suffix만 읽음
  *
- * 선택적 dark ID는 양수 안전 정수만 허용하며 중복·잘못된 dark 메타는 거부함
+ * 선택적 dark 값은 이미지 파일 이름만 허용하며 중복·잘못된 dark 메타는 거부함
  *
  * 구분자 없는 기존 설명은 기본 100%/가운데, 모호한 pipe·잘못된 메타는 `null`로 둠
  *
@@ -99,9 +96,7 @@ export function parseImageAlt(alt: string): ImageAlt | null {
   if (alt.includes("|dark=")) {
     const paired = pairedMetadata.exec(alt);
     if (!paired || paired[1].includes("|dark=")) return null;
-    const darkAttachmentId = Number(paired[2]);
-    if (!Number.isSafeInteger(darkAttachmentId) || darkAttachmentId <= 0) return null;
-    return { caption: paired[1], darkAttachmentId, width: Number(paired[3]), align: paired[4] as ImageAlt["align"] };
+    return { caption: paired[1], darkAttachmentId: paired[2], width: Number(paired[3]), align: paired[4] as ImageAlt["align"] };
   }
   // 일반 너비·정렬 접미사 검사
   const match = metadata.exec(alt);
@@ -125,7 +120,7 @@ function walk(node: ImageNode, visit: (node: ImageNode) => void): void {
 }
 
 /**
- * 실제로 표시 가능한 내부 Markdown 이미지 노드만 모아 Pages 빌드의 이미지 다운로드에 사용함
+ * 실제로 표시 가능한 내부 Markdown 이미지 노드만 모아 빌드가 읽을 이미지 파일을 정함
  *
  * 읽기와 같은 안전 접기·주석 변환 후 imageReference 정의를 풀며, 코드·Mermaid·수식·주석·일반 링크 목적지·차단된 HTML은 세지 않음
  *
@@ -134,11 +129,11 @@ function walk(node: ImageNode, visit: (node: ImageNode) => void): void {
  * 1. 읽기 화면과 동일한 문법으로 문서 파싱
  * 2. 참조형 이미지 주소의 최초 정의 수집
  * 3. 실제 이미지와 유효 다크 대체 이미지 ID 수집
- * 4. 중복 제거 후 ID 오름차순 반환
+ * 4. 중복 제거 후 이름순 반환
  *
- * @return 중복을 제거한 첨부 ID 오름차순 목록
+ * @return 중복을 제거한 이미지 이름 오름차순 목록
  */
-export function collectAttachmentIds(body: string | Root): number[] {
+export function collectAttachmentIds(body: string | Root): string[] {
   // 읽기 화면과 동일한 문법으로 문서 파싱
   const root = typeof body === "string" ? parseAnnotationDocument(body).root : body;
   const tree = root as unknown as ImageNode;
@@ -151,7 +146,7 @@ export function collectAttachmentIds(body: string | Root): number[] {
     }
   });
   // 실제 이미지와 유효 다크 대체 이미지 ID 수집
-  const ids = new Set<number>();
+  const ids = new Set<string>();
   walk(tree, (node) => {
     if (node.type !== "image" && node.type !== "imageReference") return;
     const url = node.type === "imageReference" ? definitions.get(referenceKey(node.identifier ?? "")) : node.url;
@@ -162,6 +157,6 @@ export function collectAttachmentIds(body: string | Root): number[] {
       if (alt.darkAttachmentId !== undefined) ids.add(alt.darkAttachmentId);
     }
   });
-  // 중복 제거 후 ID 오름차순 반환
-  return [...ids].sort((left, right) => left - right);
+  // 중복 제거 후 이름순 반환
+  return [...ids].sort();
 }

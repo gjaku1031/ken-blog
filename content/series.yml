@@ -1,0 +1,64 @@
+
+vowser:
+  slug: project-8d420603-48bb-4e29-8983-e08a6e649f80
+  name: Vowser — 웹 작업 자동화 앱
+  kind: project
+  description: 웹 작업 절차를 기록·공유하고, 음성으로 찾아 사용자 PC의 브라우저에서 실행하는 오픈소스 데스크톱 앱.
+  status: done
+  start: "2025.04"
+  end: "2025.11"
+  stack: [Spring Boot, FastAPI, Kotlin, MySQL, Neo4j, Redis, Proxmox, AWS]
+
+npr-erp:
+  slug: project-b17d9daa-5d61-4433-bfc3-710425d7cae7
+  name: 학원 강사 업무일지
+  kind: project
+  description: 팀장이 정한 업무와 체크리스트를 강사가 다섯 단계로 확인해 제출하고, 상담 기록을 외부 ERP로 보내는 학원 사내 웹앱.
+  status: done
+  start: "2026.04"
+  end: "2026.10"
+  stack: [Next.js, React, TypeScript, SQLite, Turso]
+
+npr-seminar:
+  slug: project-d2ef2e0b-2e15-4aee-9454-88b4d5a00172
+  name: 입시설명회 예약·입장 관리 시스템
+  kind: project
+  description: 모바일 예약부터 QR 입장, 참석 집계까지 설명회 현장 운영을 지원하는 시스템.
+  status: done
+  start: "2026.04"
+  end: "2026.08"
+  stack: [NestJS, Next.js, TypeScript, PostgreSQL, Redis, Proxmox, Google Cloud]
+
+damdam:
+  slug: project-a3d53a55-de01-4888-9e9a-02e34f2579bb
+  name: damdam — 온라인 쇼핑몰
+  kind: project
+  description: 수제 목공예품을 무통장 입금으로 파는 담담공방의 쇼핑몰. 외주로 개발해 운영 서버에 배포했고 정식 오픈 전임.
+  status: dev
+  start: "2025.09"
+  stack: [Spring Boot, PostgreSQL, VMware ESXi]
+
+vtopia:
+  slug: project-e7fc4438-11a0-49ea-9189-e1fd8ddda6d2
+  name: vtopia — 레거시 시스템 전환
+  kind: project
+  description: 기존 ASP 기반 시스템을 Spring Boot로 전환한 외주 프로젝트.
+  status: maint
+  start: "2025.06"
+  stack: [Spring Boot, PostgreSQL, Classic ASP, VMware ESXi]
+
+ken-blog:
+  slug: project-06840552-43a2-4870-83a9-d3e848c71d7e
+  name: ken.blog — 개인 개발 블로그
+  kind: project
+  description: 개발 기록과 학습 문서를 Git Markdown으로 작성하고 정적 빌드로 GitHub Pages에 발행하는 개인 블로그. 글 정보와 발행 상태는 Spring Boot API로 관리.
+  status: done
+  start: "2026.07"
+  end: "2026.10"
+  stack: [Spring Boot, MySQL, Oracle Cloud]
+
+http-journey:
+  slug: series-4cb5a15b-4e38-4c10-8130-0d80936994fc
+  name: 요청 하나가 서버에 닿기까지
+  kind: series
+  description: 브라우저의 요청 하나가 서버 코드에 닿기까지 거치는 길을 따라가며 한 편에 개념 하나씩 HTTP를 공부하는 시리즈.

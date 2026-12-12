@@ -3,7 +3,6 @@ import { mkdir, writeFile, copyFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import nunjucks from "nunjucks";
 import { createHash } from 'node:crypto';
-import { deploymentManifest } from '../shared/deployment-status.ts';
 
 /**
  * 공개 글에서 사용하는 분류의 표시 이름과 저장 순서
@@ -262,12 +261,7 @@ interface Input {
    */
   snapshot: {
     /**
-     * 스냅샷 계약 버전
-     */
-    version: number;
-
-    /**
-     * 공개 분류와 부모, 구 API에서는 생략
+     * 공개 분류와 부모
      */
     categories?: PublicCategory[];
 
@@ -305,42 +299,12 @@ interface Input {
      * 상세 본문 스타일
      */
     articleCss?: string;
-
-    /**
-     * 첫 작성 시 불러올 폼 스타일
-     */
-    formsCss?: string;
   };
-
-  /**
-   * 관리자 화면 주소
-   */
-  adminHref: string;
 
   /**
    * 공개 페이지 GA4 측정 ID, 생략하면 방문 추적 비활성화
    */
   gaMeasurementId?: string;
-
-  /**
-   * 관리자 화면 연결·자산 정보
-   */
-  admin: {
-    /**
-     * API 기준 URL
-     */
-    apiBase: string;
-
-    /**
-     * CSS 자산 경로
-     */
-    css: string;
-
-    /**
-     * JavaScript 자산 경로
-     */
-    js: string
-  };
 }
 
 /**
@@ -447,18 +411,15 @@ function card(post: Post, categories: PublicCategory[]) {
 
 /**
  * 검증·렌더링된 공개 데이터만 받아 완성 문서를 생성
- * DB·Spring 실행 의존성 없음
  *
- * 1. 스냅샷 검증과 프로필 자산·공통 템플릿 준비
- * 2. 관리·작성 전용 페이지 생성
- * 3. 위키 대표 대상과 역링크 구성
- * 4. 공개 목록·검색·프로젝트·글 상세 생성
- * 5. 과거 주소 이동과 사이트맵·경로 목록 생성
+ * 1. 프로필 자산·공통 템플릿 준비
+ * 2. 위키 대표 대상과 역링크 구성
+ * 3. 공개 목록·검색·프로젝트·글 상세 생성
+ * 4. 과거 주소 이동과 사이트맵·경로 목록 생성
  */
 export async function generateSite(payload: Input, output: string) {
-  // 스냅샷 검증과 프로필 자산·공통 템플릿 준비
-  const { snapshot, assets, admin } = payload;
-  if (snapshot.version !== 2) throw new Error("공개 스냅샷 버전 오류");
+  // 프로필 자산·공통 템플릿 준비
+  const { snapshot, assets } = payload;
   // 공개 측정 ID만 템플릿에 전달하며 잘못된 값은 파일 생성 전에 거부
   const gaMeasurementId = payload.gaMeasurementId?.trim() ?? '';
   if (gaMeasurementId && !/^G-[A-Z0-9]+$/.test(gaMeasurementId)) throw new Error("GA_MEASUREMENT_ID 형식 오류: G-로 시작하는 측정 ID 필요");
@@ -483,21 +444,6 @@ export async function generateSite(payload: Input, output: string) {
   };
 
   /**
-   * 화면 종류에 맞는 공통 헤더 데이터 구성
-   */
-  const header = (section: string) => ({
-    base: BASE, section, adminHref: payload.adminHref,
-    nav: [["posts/", "Posts"], ["projects/", "Projects"]].map(([href, label]) => ({ href: route(href), label, active: label === section })),
-  });
-  // 배포가 성공한 산출물에만 노출되는 공개 메타데이터 지문 기록
-  await write("deployment.json", JSON.stringify(await deploymentManifest(snapshot)));
-  // 관리자 데이터는 포함하지 않고 로그인 화면과 API·자산 주소만 전달
-  // 관리·작성 전용 페이지 생성
-  await write("manage/index.html", engine.render("manage.njk", { apiBase: admin.apiBase, adminCss: admin.css, adminJs: admin.js, editor: "", ...header("Manage") }));
-  for (const [path, editor] of [["posts", "post"], ["projects", "project"]])
-    await write(`${path}/new/index.html`, engine.render("manage.njk", { apiBase: admin.apiBase, adminCss: admin.css, adminJs: admin.js, editor, ...header(editor === "project" ? "Projects" : "Posts") }));
-
-  /**
    * 공통 레이아웃과 화면 템플릿으로 HTML 생성
    */
   async function page(path: string, view: string, section: string, title: string, description: string,
@@ -507,16 +453,15 @@ export async function generateSite(payload: Input, output: string) {
     const summary = section === "Search" ? "일반 글과 프로젝트 기록을 읽는 ken.blog" : description;
     const article = ["Post", "Project"].includes(section) && !!path;
     const active = ({ Post: "Posts", Project: "Projects" } as Record<string, string>)[section] ?? section;
-    const nav = header(active).nav;
+    const nav = [["posts/", "Posts"], ["projects/", "Projects"]].map(([href, label]) => ({ href: route(href), label, active: label === active }));
     await write(path === "404.html" ? path : join(path, "index.html"), engine.render("page.njk", {
       view, section, documentTitle, socialTitle: article ? title : documentTitle, summary, canonical,
       gaMeasurementId, analyticsOrigin: ORIGIN,
       searchIndex: '',
       articleJs: article && assets.articleJs ? route(`assets/${assets.articleJs}`) : '',
       articleCss: article && assets.articleCss ? route(`assets/${assets.articleCss}`) : '',
-      formsCss: assets.formsCss ? route(`assets/${assets.formsCss}`) : '',
       ogType: article ? "article" : "website", base: BASE, assetsCss: route(`assets/${assets.css}`), assetsJs: route(`assets/${assets.js}`),
-      adminHref: payload.adminHref, apiBase: admin.apiBase, nav, year: new Date().getUTCFullYear(), github: "https://github.com/gjaku1031/ken-blog", ...data,
+      nav, year: new Date().getUTCFullYear(), github: "https://github.com/gjaku1031/ken-blog", ...data,
     }));
     if (sitemap) pages.push(path);
   }

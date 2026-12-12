@@ -18,17 +18,17 @@
     <link rel="canonical" href="{{ canonical }}">
     {% include "favicon.njk" %}
     <link rel="stylesheet" href="{{ assetsCss }}">{% if articleCss %}<link rel="stylesheet" href="{{ articleCss }}">{% endif %}</head>
-  <body data-route="{{ section | lower }}" data-api-base="{{ apiBase }}" data-forms-css="{{ formsCss }}"{% if searchIndex %} data-search-index="{{ searchIndex }}"{% endif %}>
+  <body data-route="{{ section | lower }}"{% if searchIndex %} data-search-index="{{ searchIndex }}"{% endif %}>
     <div class="site-root">
       <a class="skip-link" href="#main-content">본문으로 건너뛰기</a>
       {% include "header.njk" %}
       <div class="site-content">
         {# 페이지 종류에 맞는 본문 뷰 삽입 #}{% include "views/" + view + ".njk" %}
       </div>
-      {# 저장소·관리 링크 #}<footer class="site-footer">
+      {# 저장소 링크 #}<footer class="site-footer">
         <span>© {{ year }} ken.blog</span>
         <div>
-          <a rel="noopener noreferrer" href="{{ github }}">GitHub</a>{% if adminHref %}<a href="{{ adminHref }}">관리자</a>{% endif %}
+          <a rel="noopener noreferrer" href="{{ github }}">GitHub</a>
         </div>
       </footer>
     </div>

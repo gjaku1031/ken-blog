@@ -1,6 +1,6 @@
 ---
 name: ken-blog-docs
-description: ken-blog에 게시하는 프로젝트 문서(대문·아키텍처·기능·ERD·API·의사결정·배포·보안)와 Posts 글을 쓰거나 고치거나 검토할 때 사용. 새 프로젝트의 문서 묶음을 처음 만들 때도 이 스킬의 문서 유형 기준·결정 기록·대문 틀을 템플릿으로 쓴다. 원고 수정, 사실 확인, 로컬 미리보기, 본문 스크린샷 등록, 글 메타데이터(DB) 변경, 커밋·Pages 배포 확인, 저장소 README 작성 절차를 포함한다.
+description: ken-blog에 게시하는 프로젝트 문서(대문·아키텍처·기능·ERD·API·의사결정·배포·보안)와 Posts 글을 쓰거나 고치거나 검토할 때 사용. 새 프로젝트의 문서 묶음을 처음 만들 때도 이 스킬의 문서 유형 기준·결정 기록·대문 틀을 템플릿으로 쓴다. 원고 수정, 사실 확인, 로컬 미리보기, 본문 스크린샷 등록, 글 정보 변경, 커밋·Pages 배포 확인, 저장소 README 작성 절차를 포함한다.
 ---
 
 # ken-blog 문서 작성
@@ -119,7 +119,7 @@ ken-blog 문서는 대학원 진학용 포트폴리오이자, 이후 다른 프�
 
 ```
 배포:
-- [ ] 1 사실 확인(코드·운영 DB 대조)
+- [ ] 1 사실 확인(코드 대조)
 - [ ] 2 도식 검사 ok
 - [ ] 3 npm test
 - [ ] 4 미리보기 캡처 확인
@@ -127,50 +127,37 @@ ken-blog 문서는 대학원 진학용 포트폴리오이자, 이후 다른 프�
 - [ ] 6 Pages 실행·공개 주소 확인
 ```
 
-1. **사실 확인**: 경로·메서드·상태 코드·필드·테스트 이름·수치·설정값을 현재 코드와 대조한다. 운영 DB 관련 서술은 `.claude/skills/ken-blog-stack-badges/scripts/db.sh`로 읽기 전용 조회해 대조한다. 다른 곳이 있으면 배포하지 않는다.
+1. **사실 확인**: 경로·메서드·상태 코드·필드·테스트 이름·수치·설정값을 현재 코드와 대조한다. 다른 곳이 있으면 배포하지 않는다.
 2. **도식 검사**: `node .claude/skills/ken-blog-diagrams/scripts/check-mermaid.mts <원고.md>`.
-3. **테스트**: `npm test` (필요하면 `npm run test:browser`).
+3. **테스트**: `npm test`. 글 정보·이미지 오류도 여기서 파일 이름과 함께 나옴 (필요하면 `npm run test:browser`).
 4. **미리보기**: `.claude/skills/ken-blog-docs/scripts/preview.sh <scratchpad>` 후 `node .claude/skills/ken-blog-docs/scripts/preview-shots.cjs <slug> <저장 디렉터리>`. 출력된 도식 크기와 캡처를 직접 본다.
 5. **커밋·push·배포**: 직접 한다(2026-10-08부터 배포 전담 pane에 요청하지 않음). 바뀐 게시 원고만 스테이징하고 `git push https://github.com/gjaku1031/ken-blog.git main`으로 올리며(force 금지), 커밋 메시지는 Conventional Commits 형식의 제목과 본문만 쓴다.[^ssh]
 6. **Pages 확인**: 해당 커밋의 Pages 실행 결과를 확인한다. 배포 직전 `main`이 바뀌면 Pages가 의도적으로 실패하고 다음 실행이 반영하므로 최신 실행을 본다. 공개 주소 `https://gjaku1031.github.io/ken-blog/post/{slug}/`에서 바뀐 문구를 `curl`로 확인하고 주소를 사용자에게 알린다. GitHub Pages는 최대 10분 캐시하므로, 사용자가 예전 화면을 보면 강력 새로고침을 안내한다.
 
-## 글 메타데이터(DB)
+## 글 정보
 
-- 제목·요약·분류·소속·문서 순서·발행 상태는 DB에 있다. 단순 열 변경은 SQL, 편집 버전·연결 관계가 걸린 변경은 관리자 API(비밀번호는 사용자에게 받고 파일·커밋에 남기지 않음).
-- 실행 전에 변경 전 값을 조회해 기록하고, SQL·요청을 사용자에게 보여 준 뒤 실행한다. DB 변경은 Pages를 다시 배포해야 공개 화면에 반영된다.
-- 본문 이미지는 첨부로만 넣는다. 절차는 아래 '본문 스크린샷 등록'.
+- 제목·요약·날짜·분류·태그·시리즈·순서·발행 상태는 원고 맨 위 `---` 사이에, 시리즈·분류는 `content/series.yml`·`content/categories.yml`에 있다. 항목과 새 글 틀은 [content/README.md](../../../content/README.md)를 따른다.
+- 새 글은 파일 이름이 주소다. 시리즈 글은 마지막 글의 `order`를 먼저 확인한다. 제목에 `: `이나 ` #`이 있으면 큰따옴표로 감싼다.
+- 저장소가 공개라 `status: draft`도 GitHub에서 보인다. 공개 전 내용은 Git에서 제외된 `content/local-drafts/`에 둔다.
 
 ## 본문 스크린샷 등록
 
-공개 사이트는 `post_attachments`로 발행된 글에 연결된 첨부만 내보낸다(`PostQueries.readableAttachment`, `attachmentRevisions`). 연결이 없으면 원고에 ID를 적어도 이미지가 보이지 않는다. 아래 목록을 복사해 진행 상황을 표시한다.
+본문 이미지는 `content/images/{이름}.png`에 두고 `attachment:{이름}`으로 쓴다. 발행한 글이 참조한 이미지만 사이트에 나간다. 아래 목록을 복사해 진행 상황을 표시한다.
 
 ```
 스크린샷 등록:
 - [ ] 1 캡처(비밀값 없는지 Read로 확인)
-- [ ] 2 새 UUID로 파일 올리기(어두운·밝은 두 장)
-- [ ] 3 attachments·post_attachments 등록(SQL 승인 후)
-- [ ] 4 원고에 attachment:ID 삽입
-- [ ] 5 배포 요청, 두 테마 확인
+- [ ] 2 content/images에 저장(어두운·밝은 두 장)
+- [ ] 3 원고에 attachment:이름 삽입
+- [ ] 4 빌드, 두 테마 확인
 ```
 
 1. **캡처**: 비밀번호·토큰·개인 정보가 화면에 없는지 Read로 직접 본다.
    - 공개 화면: `node .claude/skills/ken-blog-docs/scripts/capture-screen.cjs <URL> <scratchpad>/<이름> [CSS 선택자] [폭] [높이]` → `<이름>-light.png`, `<이름>-dark.png`(2배 해상도). 선택자를 비우려면 `""`. 도식만 찍을 때는 `"figure.mermaid-figure img"`(원문 보기 버튼·캡션 제외)
-   - 관리 화면: `node .claude/skills/ken-blog-docs/scripts/capture-admin.cjs <scratchpad>/<이름> "<편집할 글 제목>"`. 배포된 관리 화면을 열고 API 응답만 공개 스냅샷으로 채워 글 정보 편집 창을 찍음. 로그인이 필요 없고 실제 글 목록이 보이므로 모의 데이터 표기가 필요 없음
    - 목업: `node .claude/skills/ken-blog-docs/scripts/device-mockup.cjs <출력.png> --desktop <캡처> [--title <주소나 창 제목>] [--window browser|app] [--phone <세로 캡처> --phone-offset <0~1>] [--backdrop dark|light]`. 세로로 긴 캡처는 창 높이를 비율에 맞춰 늘린다(최대 1,300). 휴대폰 화면(모바일 주 사용 화면만)은 `capture-screen.cjs <URL> <이름> "" 390 1800`처럼 세로로 길게 찍고 `--phone-offset`으로 보여 줄 부분을 고른다. 데스크톱 앱은 `--window app`, 브라우저 캡처에 이미 주소창이 있으면 잘라 내고 넣는다. 결과를 Read로 열어 잘린 곳이 없는지 본다
-2. **파일 올리기**: 장마다 새 UUID를 만든다. 같은 파일을 바꿀 때도 새 UUID를 쓴다(브라우저·Pages 캐시 때문에 같은 키를 덮어쓰지 않음).
-   ```bash
-   bash .claude/skills/ken-blog-stack-badges/scripts/upload-asset.sh <이름>-light.png <이름>-dark.png
-   ```
-   파일마다 `<로컬 경로> <object_key> <바이트>` 한 줄을 출력한다. 이 값을 그대로 DB 등록에 쓴다.
-3. **DB 등록**(SQL을 사용자에게 보여 준 뒤 `.claude/skills/ken-blog-stack-badges/scripts/db.sh`로 실행). `object_key`·`byte_size`는 업로드 출력값.
-   ```sql
-   INSERT INTO attachments (object_key, content_type, byte_size, created_at, updated_at)
-   VALUES ('{object_key}', 'image/png', {바이트}, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6));
-   INSERT INTO post_attachments (post_id, attachment_id) VALUES ({posts.id}, LAST_INSERT_ID());
-   ```
-   밝은 캡처도 같은 방법으로 등록한다. 두 행 모두 같은 글에 연결한다.
-4. **원고**: 기본 이미지는 어두운 캡처, `dark=`에는 밝은 캡처(반대 테마 규칙). `![캡션|dark={밝은 ID}|w=100|a=center](attachment:{어두운 ID})`. 캡션에 화면 설명을 쓰고 그림 아래 설명 문단은 두지 않는다.
-5. **반영**: 게시 원고를 커밋·push해 Pages를 재배포하고, 공개 주소에서 두 테마 모두 이미지가 보이는지 확인한다.
-6. **교체·삭제**: 새 첨부를 등록·연결하고 원고를 바꿔 공개 반영을 확인한 뒤, 이전 행의 `post_attachments` 연결을 지우고 다른 글이 참조하지 않으면 `attachments` 행과 파일을 정리한다(`post_attachments`는 `ON DELETE RESTRICT`라 연결부터 지움). 발행 글에 연결된 첨부는 원고가 쓰지 않아도 공개 API로 내려받을 수 있으므로, 마지막에 `bash .claude/skills/ken-blog-docs/scripts/check-attachments.sh`로 원고가 안 쓰는 연결이 남지 않았는지 확인한다.
+2. **저장**: `content/images/{글이나 주제}-{내용}-dark.png`, `-light.png`처럼 뜻이 드러나는 영문 소문자 이름을 쓴다. 저장소가 공개이므로 올리는 순간 누구나 볼 수 있다.
+3. **원고**: 기본 이미지는 어두운 캡처, `dark=`에는 밝은 캡처(반대 테마 규칙). `![캡션|dark={밝은 이름}|w=100|a=center](attachment:{어두운 이름})`. 캡션에 화면 설명을 쓰고 그림 아래 설명 문단은 두지 않는다.
+4. **반영**: 파일이 없거나 형식이 틀리면 `npm run build:site`가 실패한다. 미리보기에서 두 테마 모두 보이는지 확인한 뒤 원고와 이미지를 함께 커밋한다.
+5. **교체·삭제**: 같은 이름으로 덮어써도 주소에 내용 해시가 붙어 새 이미지가 보인다. 지우기 전에 `grep -rnE '(attachment:|dark=){이름}\b' content/posts`로 다른 글이 쓰는지 확인한다.
 
 [^ssh]: 이 VM의 SSH 원격은 호스트 키 문제로 실패하므로 HTTPS 주소로 push한다.

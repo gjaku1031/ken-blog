@@ -1,10 +1,6 @@
 {# 글 본문·프로젝트 개요·목차·시리즈 탐색 #}{# 공개 글 본문·프로젝트 정보·목차·역링크 #}<main id="main-content" class="post-page page-container">
   <div class="post-toolbar">
     <a class="back-link" href="{{ base + ('projects/' if project else 'posts/') }}">{{ '← Projects' if project else '← Posts' }}</a>
-    <div class="post-edit-actions" data-admin-write hidden>
-      <button type="button" class="write-button" data-post-edit="{{ post.id }}">글 수정</button>
-      {% if project %}<button type="button" class="write-button" data-project-edit="{{ project.id }}">프로젝트 수정</button>{% endif %}
-    </div>
   </div>
   <article>
     <div class="post-overline">

@@ -1,3 +1,11 @@
+---
+title: 주요 기술적 의사결정
+summary: 사용자 기록 경로·임베딩 검색·PC 실행·Proxmox와 AWS 확장의 결정과 2026년 재검증
+date: 2026-10-09 19:09:31
+status: published
+series: vowser
+order: 6
+---
 브라우저 조작을 사용자 PC에 두기로 하자(P3) 서버에는 경로 검색과 저장, 로그인만 남았고, 덕분에 Spring Boot와 FastAPI 두 컨테이너를 Proxmox와 Fargate 어느 쪽에서도 같은 이미지로 띄울 수 있게 됐음(P4). 검색·저장의 대상인 경로는 사용자 기록에서 나옴(P1·P2).
 
 ## 결정 요약
