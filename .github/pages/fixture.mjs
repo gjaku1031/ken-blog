@@ -19,7 +19,7 @@ bodies[0] += '\n\n' + '여백 문단\n\n'.repeat(50) + '```mermaid\ngraph TD\n A
 /**
  * 가상 프로젝트 소개 본문, 현재 원고의 두 고정 배치도 실제 브라우저 렌더 경로로 검증
  */
-const intro = ['## 프로젝트 소개\n\n프로젝트 본문', ...['doc-340352c9-5fde-4bae-bc0b-4ecd744719a8', 'project-8d420603-48bb-4e29-8983-e08a6e649f80']
+const intro = ['## 프로젝트 소개\n\n프로젝트 본문', ...['doc-71ac4b10-9f99-4251-893d-a57dd46ad334', 'project-8d420603-48bb-4e29-8983-e08a6e649f80']
   .map(slug => readFileSync(new URL(`../../content/posts/${slug}.md`, import.meta.url), 'utf8').match(/```mermaid(?: [^\n]*)?\n(architecture-beta[\s\S]*?)\n```/)[0])].join('\n\n');
 
 /**

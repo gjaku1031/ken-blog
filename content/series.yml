@@ -47,16 +47,6 @@ vtopia:
   start: "2025.06"
   stack: [Spring Boot, PostgreSQL, Classic ASP, VMware ESXi]
 
-ken-blog:
-  slug: project-06840552-43a2-4870-83a9-d3e848c71d7e
-  name: ken.blog — 개인 개발 블로그
-  kind: project
-  description: 개발 기록과 학습 문서를 Git Markdown으로 작성하고 정적 빌드로 GitHub Pages에 발행하는 개인 블로그. 글 정보와 발행 상태는 Spring Boot API로 관리.
-  status: done
-  start: "2026.07"
-  end: "2026.10"
-  stack: [Spring Boot, MySQL, Oracle Cloud]
-
 http-journey:
   slug: series-4cb5a15b-4e38-4c10-8130-0d80936994fc
   name: 요청 하나가 서버에 닿기까지

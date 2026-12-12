@@ -38,7 +38,6 @@ test("every architecture icon is bundled with explicit dimensions and no externa
  */
 test("project architecture articles use supported diagrams", async () => {
   for (const [slug, architectureCount] of [
-    ["doc-340352c9-5fde-4bae-bc0b-4ecd744719a8", 2],
     ["project-8d420603-48bb-4e29-8983-e08a6e649f80", 1],
     ["doc-fd568125-2806-4210-a0b2-e4bf2d1b509e", 2],
     ["project-d2ef2e0b-2e15-4aee-9454-88b4d5a00172", 1],
@@ -49,19 +48,6 @@ test("project architecture articles use supported diagrams", async () => {
     assert.equal(sources.filter(source => source.startsWith("architecture-beta")).length, architectureCount);
     for (const source of sources) assert.equal(mermaidSourceError(source), null);
   }
-});
-
-/**
- * ken-blog 시스템 구조 도식이 고정 배치의 구성·연결과 일치하고 변경을 숨기지 않음
- */
-test("ken-blog system structure keeps its reference layout", async () => {
-  const body = await readFile(new URL("../../content/posts/doc-340352c9-5fde-4bae-bc0b-4ecd744719a8.md", import.meta.url), "utf8");
-  const source = body.match(/```mermaid(?: [^\n]*)?\n(architecture-beta\n  %% layout: ken-blog-system[\s\S]*?)\n```/)[1];
-  assert.deepEqual([...validateReferenceLayout(source).keys()].sort(), [
-    "reader", "admin", "html", "manage", "builder", "caddy", "api", "db", "disk", "git",
-  ].sort());
-  assert.throws(() => validateReferenceLayout(source.replace("  reader:R -[Read]-> L:html", "")));
-  assert.throws(() => validateReferenceLayout(source.replace("[Git manuscripts] in data", "[Git manuscripts] in build")));
 });
 
 /**
@@ -144,26 +130,6 @@ test("Vowser keeps the full original architecture and rejects stale reference ge
   assert.throws(() => validateReferenceLayout(source.replace("-\u003e L:ecr", "-\u003e L:db")));
 });
 
-/**
- * 사이트 자동 배포와 API 자동 배포·데이터 접근을 구분하고 잘못된 배치 선택을 거부함
- */
-test("ken-blog includes both deployment paths without mixing reference profiles", async () => {
-  const body = await readFile(new URL("../../content/posts/doc-340352c9-5fde-4bae-bc0b-4ecd744719a8.md", import.meta.url), "utf8");
-  const source = body.match(/```mermaid(?: [^\n]*)?\n(architecture-beta[\s\S]*?)\n```/)[1];
-  assert.deepEqual([...validateReferenceLayout(source).keys()].sort(), [
-    "writer", "repo", "sitebuild", "pages", "apibuild", "archive", "release", "reader", "admin", "caddy", "api", "disk", "db",
-  ].sort());
-  assert.throws(() => validateReferenceLayout(source.replace("  release:B -[Release script]-> T:api", "  apibuild:B -[Release script]-> T:api")));
-  assert.throws(() => validateReferenceLayout(source.replace("MySQL] in data", "MySQL] in compose")));
-  assert.throws(() => validateReferenceLayout(source.replace("  api:B -[Read only]-> T:disk", "")));
-  assert.throws(() => validateReferenceLayout(source.replace("ken-blog-infrastructure", "vowser-infrastructure")));
-  assert.throws(() => validateReferenceLayout(source.replace("ken-blog-infrastructure", "unknown")));
-  assert.throws(() => validateReferenceLayout(source + "\n  %% layout: vowser-infrastructure"));
-  assert.throws(() => validateReferenceLayout(source.replace('[Release script]', '[Manual deploy]')));
-  assert.throws(() => validateReferenceLayout(source.replace('group deploy[Automatic deploy]', 'group deploy[Manual operation]')));
-  assert.throws(() => validateReferenceLayout(source.replace('release:B -[Release script]-> T:api', 'release:T -[Release script]-> B:api')));
-});
-
 test("ERD role colors allow hex fills, borders and text with a bounded line width", () => {
   assert.equal(mermaidSourceError(diagram +
     "  classDef content fill:#eff6ff,stroke:#2563eb,color:#172554,stroke-width:2px;\n" +
@@ -188,9 +154,9 @@ test("color support keeps arbitrary CSS, references and settings blocked", () =>
 });
 
 test("all ERD article diagrams fit the public renderer limits", async () => {
-  const body = await readFile(new URL("../../content/posts/post-f9235d74-4d5b-4705-8f59-ba3511bd50e9.md", import.meta.url), "utf8");
+  const body = await readFile(new URL("../../content/posts/doc-9e692538-463a-46f7-afe0-338da1182bfa.md", import.meta.url), "utf8");
   const diagrams = [...body.matchAll(/```mermaid(?: [^\n]*)?\n([\s\S]*?)\n```/g)];
-  assert.equal(diagrams.length, 3);
+  assert.equal(diagrams.length, 1);
   for (const [, source] of diagrams) {
     assert.equal(mermaidSourceError(source), null);
     assert.equal(mermaidSourceError(mermaidThemeSource(source, "dark")), null);

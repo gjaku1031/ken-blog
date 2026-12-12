@@ -37,7 +37,7 @@
 - 핵심 문제별: P마다 문제·결정·대가·검증 한 줄씩(하위 목록 없음, D-052), 대표 수치 표 1개와 인용 1개, 끝에 의사결정 문서 링크
 - 넣지 않음: 한계 절, 대안 비교 표 전체, 기술 선택 일반론
 - 복사용 틀: [landing-template.md](landing-template.md)
-- ken-blog 예시: https://gjaku1031.github.io/ken-blog/post/project-06840552-43a2-4870-83a9-d3e848c71d7e/
+- Vowser 예시: https://gjaku1031.github.io/ken-blog/post/project-8d420603-48bb-4e29-8983-e08a6e649f80/
 
 ## 2. 아키텍처
 
@@ -49,7 +49,7 @@
 - 데이터의 정본과 파생 결과물: `자료 / 정본 / 변경 주체 / 공개 반영`. 같은 자료가 여러 저장소에 있어 정본을 정하는 것이 핵심 문제와 이어지는 프로젝트만 씀(ken-blog의 Git·DB·디스크). 저장소마다 자료가 겹치지 않으면 절을 빼고, 파생값(임베딩 등)의 재계산 같은 특이점만 일관성 표에 한 행으로 둠(D-055)
 - 일관성 모델과 보장 범위: 도입 1~3문장, `경계 / 보장 / 방법 / 보장하지 않는 구간` 표, 핵심 결론 인용, 가장 중요한 경계의 실행 순서(시퀀스, 범례 상자) 한 장과 한두 문장. 선택 이유·대안·실패 사례 목록은 06
 - 넣지 않음: 장애 영향 표, 영속 계층(ORM 선택), 배포 절차, 보안 세부
-- ken-blog 예시: https://gjaku1031.github.io/ken-blog/post/doc-340352c9-5fde-4bae-bc0b-4ecd744719a8/
+- Vowser 예시: https://gjaku1031.github.io/ken-blog/post/doc-fd568125-2806-4210-a0b2-e4bf2d1b509e/
 
 ## 3. 기능과 사용자 흐름
 
@@ -59,7 +59,7 @@
 - 유저 플로우 표기: `flowchart TD`, 시작·끝은 둥근 노드, 화면·행동은 사각형, 판단은 마름모, 분기 선에 조건, 역할별 색(classDef)
 - 넣지 않음: 시스템 간 호출 시퀀스(아키텍처 문서), 동시성의 원리·선택 이유(Posts 결정 글), 한계 절(D-030)
 - **규모가 큰 프로젝트**(예: ERP): 기능 범위를 `모듈 / 기능 묶음 / 사용 역할` 모듈 지도로, `역할 × 모듈` 권한 표, 중심 엔티티 1~2개의 상태도, 모듈을 가로지르는 대표 흐름 2~4개, 기술적으로 의미 있는 업무 규칙(재고 차감 동시성, 마감 후 수정 금지 등)만. 단순 CRUD 화면은 기능 묶음 한 칸으로 끝내고, 이야기할 거리가 있는 기능은 Posts 글로. 전체 기능 명세가 필요하면 블로그가 아닌 레포 문서로
-- ken-blog 예시: https://gjaku1031.github.io/ken-blog/post/doc-4cfccbd2-1972-4ad8-893a-6a8bf45744e1/ (독자 흐름 1개, 발행 흐름 1개)
+- Vowser 예시: https://gjaku1031.github.io/ken-blog/post/doc-3f85f8a2-5f73-40f2-92b9-80d0ec2aed59/
 
 ## 4. 데이터 모델과 ERD
 
@@ -69,7 +69,7 @@
 - **쓰지 않는 열을 문서에 나열하지 않음**(D-037). 발견하면 코드·DB에서 지우는 작업을 제안하고, 문서에는 지금 쓰는 호환 열만 '쓰는 곳'과 함께 둠
 - 기준을 한 문장으로 밝힘(예: 운영 DB의 실제 정의 기준). 운영 대조는 읽기 전용 조회 결과로
 - DB 설계의 이유도 코드·ADR에서 확인한 사실로 씀. 사용자가 잘 모르는 부분은 비공개 학습 목록에(D-028)
-- ken-blog 예시: https://gjaku1031.github.io/ken-blog/post/post-f9235d74-4d5b-4705-8f59-ba3511bd50e9/
+- Vowser 예시: https://gjaku1031.github.io/ken-blog/post/doc-9e692538-463a-46f7-afe0-338da1182bfa/
 
 ## 5. API 설계
 
@@ -79,7 +79,7 @@
 - 인증 순서·쿠키 속성은 보안 설계 문서에만 두고 여기서는 링크
 - 정확한 시도 제한 수치처럼 공격자에게만 쓸모 있는 값은 쓰지 않음
 - 코드가 비공개인 프로젝트는 관리 API 경로 목록을 공개하지 않음. 전체 명세가 필요하면 저장소 안 OpenAPI 등으로
-- ken-blog 예시: https://gjaku1031.github.io/ken-blog/post/doc-6bf82223-5b13-49ae-894b-5da5a0de6ddf/
+- Vowser 예시: https://gjaku1031.github.io/ken-blog/post/doc-6da63c60-c6ed-47d5-bf69-ecd87641cda5/
 
 ## 6. 주요 기술적 의사결정
 
@@ -87,21 +87,21 @@
 - 첫 줄: 결정들이 어떻게 이어지는지 한 문장 → 결정 요약 표(`결정 / 해결한 문제 / 대가`) → P마다 문제 / 검토한 대안(표, 채택안 굵게) / 대가 / 검증. 한계 절은 필요할 때만(D-030)
 - 검증은 요약과 링크. 측정 원자료·실패 사례 전체는 Posts 실험 글로. 실험 글의 설계·보고 형식은 `ken-blog-experiments` 스킬
 - 넣지 않음: P에 속하지 않는 결정(Posts로), '지금 어떻게 동작하나'의 설명(아키텍처 문서로)
-- ken-blog 예시: https://gjaku1031.github.io/ken-blog/post/doc-267e2237-7f38-4ea1-b04b-7c51d456c2b4/
+- Vowser 예시: https://gjaku1031.github.io/ken-blog/post/doc-d8735f2c-c9bf-45fa-bcac-a692eb4dc739/
 
 ## 7. 배포와 운영
 
 - CI/CD 구성도(flowchart, D-042) → 변경별 반영 경로 표(관련 문제 열) → 사이트 배포 운영 규칙 → API 배포와 롤백(flowchart, 수동이면 그 사실과 대가) → 실제 운영 사례(무엇이 빠졌고, 증상, 중단 시간, 재발 방지, 담당 구분) → 스키마 변경 전환(확장-축소, 값을 바꾸는 이관과 단순 삭제를 구분) → CI 결과의 의미 → 운영 점검
 - 실제로 하지 않는 절차는 쓰지 않음. 백업·복구는 정책을 정한 프로젝트만 '점검과 백업' 절로 씀(D-041). 작은 프로젝트에서 정하지 않았다면 절과 한계 항목 모두 생략
 - 설정값은 기본값과 운영값을 구분
-- ken-blog 예시: https://gjaku1031.github.io/ken-blog/post/doc-aaa3ec9d-c135-4bc6-a1cd-398a3493480c/
+- Vowser 예시: https://gjaku1031.github.io/ken-blog/post/doc-388fbde8-12bf-4281-9e74-bf90c396e8d6/
 
 ## 8. 보안 설계
 
 - 위협 모델 → 위협별 대응 표(인용 1) → 배포 구조가 만든 보안 설계 → 인증·세션(계약은 접기) → 반복 시도 제한 → 공개 자료 경계 → 렌더링 경계 → 검증 표(검증하지 않은 항목 포함)
 - 한계 절은 두지 않고 위협별 대응 표의 '남은 위험' 열로 대신함. 로그인 제한 임계값 같은 세부 수치는 쓰지 않고 방식만 씀(D-043)
 - 설정은 실제 코드·운영 값과 대조(예: CORS 출처 목록이 공개·인증 모두 같은지)
-- ken-blog 예시: https://gjaku1031.github.io/ken-blog/post/doc-b707888f-a270-4aef-a617-f3345644a3f3/
+- Vowser 예시: https://gjaku1031.github.io/ken-blog/post/doc-005871e6-b37a-4873-bbab-0f93aaf467e2/
 
 ## Posts 결정·트러블슈팅 글
 

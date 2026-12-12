@@ -75,8 +75,6 @@ architecture-beta
 | 원고 주석 | 배치 파일 | 원고 |
 | --- | --- | --- |
 | `%% layout: vowser-infrastructure` | [Vowser JSON](../../../../src/main/resources/web/shared/vowser-architecture-layout.json) | [Vowser](../../../../content/posts/project-8d420603-48bb-4e29-8983-e08a6e649f80.md) |
-| `%% layout: ken-blog-infrastructure` | [ken-blog 인프라 JSON](../../../../src/main/resources/web/shared/ken-blog-architecture-layout.json) | [ken-blog 대문·아키텍처](../../../../content/posts/doc-340352c9-5fde-4bae-bc0b-4ecd744719a8.md) |
-| `%% layout: ken-blog-system` | [ken-blog 시스템 구조 JSON](../../../../src/main/resources/web/shared/ken-blog-system-layout.json) | [ken-blog 아키텍처](../../../../content/posts/doc-340352c9-5fde-4bae-bc0b-4ecd744719a8.md) |
 | `%% layout: vowser-system` | [Vowser 시스템 구조 JSON](../../../../src/main/resources/web/shared/vowser-system-layout.json) | [Vowser 아키텍처](../../../../content/posts/doc-fd568125-2806-4210-a0b2-e4bf2d1b509e.md) |
 | `%% layout: npr-infrastructure` | [npr 인프라 JSON](../../../../src/main/resources/web/shared/npr-infrastructure-layout.json) | [npr 대문·아키텍처](../../../../content/posts/doc-71ac4b10-9f99-4251-893d-a57dd46ad334.md) |
 | `%% layout: npr-system` | [npr 시스템 구조 JSON](../../../../src/main/resources/web/shared/npr-system-layout.json) | [npr 아키텍처](../../../../content/posts/doc-71ac4b10-9f99-4251-893d-a57dd46ad334.md) |

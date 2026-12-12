@@ -156,9 +156,9 @@ test('reference architecture diagrams render completely in both themes', async (
     return { services: doc.querySelectorAll('.architecture-service').length, external: !!doc.querySelector('image,script,foreignObject'),
       texts: doc.documentElement.textContent, width: +doc.documentElement.getAttribute('width') };
   }));
-  expect(rendered.map(item => item.services).sort()).toEqual([13, 13, 17, 17]);
+  expect(rendered.map(item => item.services).sort()).toEqual([14, 14, 17, 17]);
   expect(rendered.every(item => !item.external && item.width > 1000)).toBe(true);
-  expect(rendered.filter(item => item.services === 13).every(item => item.texts.includes('API 컨테이너 교체'))).toBe(true);
+  expect(rendered.filter(item => item.services === 14).every(item => item.texts.includes('GCP VM · 공개 진입점'))).toBe(true);
 });
 
 // 다른 페이지에서 처음 검색하면 뒤로 가기로 원래 글에 복귀
