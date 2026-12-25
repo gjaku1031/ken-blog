@@ -60,6 +60,7 @@ status: published
 - `<style>`은 이 글의 본문에만 적용됨. `:root`와 `body`도 본문 영역을 뜻함.
 - 색은 `--text`, `--text2`, `--muted`, `--card`, `--soft`, `--line`, `--accent` 같은 블로그 변수([theme.css](../src/main/resources/web/shared/theme.css))를 쓰면 두 테마에 맞음. 따로 정할 때는 `:root[data-theme="dark"] .panel`처럼 씀. 스크립트로 색을 칠하면 `document`의 `site-theme` 이벤트에서 다시 칠함.
 - 이미지는 `<img alt="설명" src="attachment:이름">`, 어두운 테마용은 `data-dark-src="attachment:이름-dark"`. 다른 글은 `href="post:파일이름"`.
+- 부연 설명은 `<ken-note>설명</ken-note>`로 씀. 그 자리에 번호가 붙고, 가리키거나 누르면 설명이 뜨며, 글 끝에 목록이 생김. 안에는 글자·링크·`<code>`·굵은 글씨만 쓰고, 제목·링크·버튼 안에는 넣지 않음. 스크립트가 다시 그리는 곳에도 넣지 않음.
 - 스크립트와 스타일은 파일 안에 모두 넣음. 외부 파일을 부르거나 id가 겹치거나 없는 글을 가리키면 빌드가 멈춤.
 - 본문 폭은 넓은 화면에서 약 720px, 휴대폰에서 약 300px.
 - 눌러야만 나오는 내용은 검색과 훑어보기에서 빠지므로 핵심은 글로도 씀.

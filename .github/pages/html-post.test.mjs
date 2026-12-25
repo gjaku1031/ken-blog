@@ -43,6 +43,15 @@ test('headings, images and post links join the site features', () => {
   assert.deepEqual(wikiTargets, ['캐시']);
 });
 
+// 주석이 Markdown 글과 같은 번호·목록 구조로 바뀌고 안쪽 링크도 공개 주소로 바뀌는지 검증
+test('notes become numbered references with a list at the end', () => {
+  const { html, headings } = render('<h2>절</h2><p>첫째<ken-note>설명 <code>a</code></ken-note> 둘째<ken-note><a href="post:cache">앞 글</a></ken-note></p>');
+  assert.match(html, /첫째<sup class="ken-annotation-ref" data-annotation-index="0" id="annotation-ref-0"><a href="#annotation-0" aria-label="주석 1">\[1\]<\/a><\/sup> 둘째/);
+  assert.match(html, /<\/div><section class="ken-annotations"><h2>주석<\/h2><ol role="list"><li id="annotation-0">.*<span class="ken-annotation-content">설명 <code>a<\/code><\/span><\/li><li id="annotation-1">.*<a href="\/ken-blog\/post\/cache\/">앞 글<\/a>/);
+  assert.deepEqual(headings.map(item => item.label), ['절']);
+  assert.doesNotMatch(render('<p>주석 없음</p>').html, /ken-annotations/);
+});
+
 // 스크립트의 문자열을 태그로 오해하지 않고 닫히지 않은 태그도 본문 영역 안에서 끝나는지 검증
 test('scripts keep their source and broken markup stays inside the body', () => {
   assert.match(render('<script>const s = "<body> && <h1>";</script>').html, /<script>const s = "<body> && <h1>";<\/script>/);
@@ -53,6 +62,10 @@ test('scripts keep their source and broken markup stays inside the body', () => 
 test('content that cannot work on the blog is rejected with a reason', async t => {
   const cases = {
     '문서 전체': ['<!doctype html><html><body><p>x</p></body></html>', /본문 조각만/],
+    '제목 안 주석': ['<h2>절<ken-note>x</ken-note></h2>', /<h2> 안에는/],
+    '빈 주석': ['<p>a<ken-note> </ken-note></p>', /주석 내용 필요/],
+    '주석 안 문단': ['<p>a<ken-note><img alt="b" src="attachment:b"></ken-note></p>', /쓸 수 없는 태그: <img>/],
+    '주석 id 충돌': ['<p id="annotation-0">a<ken-note>x</ken-note></p>', /annotation-으로/],
     '글 제목 중복': ['<h1>제목</h1>', /h1은/],
     '외부 스크립트': ['<script src="https://cdn.example.com/a.js"></script>', /외부 script/],
     '외부 스타일': ['<link rel="stylesheet" href="https://example.com/a.css">', /<link>/],

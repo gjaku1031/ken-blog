@@ -13,6 +13,16 @@ const scope = '.html-post';
 const folded = new Set(['details', 'dialog', 'template']);
 
 /**
+ * 주석 안에 쓸 수 있는 요소, 팝업과 글 끝 목록에 한 줄로 나오는 글자 서식만 허용
+ */
+const noteContent = new Set(['#text', '#comment', 'a', 'b', 'strong', 'em', 'i', 'code', 'sub', 'sup']);
+
+/**
+ * 주석을 넣을 수 없는 요소, 목차 문구에 섞이거나 링크·버튼이 중첩되는 곳
+ */
+const noteBlocked = new Set(['h2', 'h3', 'a', 'button', 'summary', 'label']);
+
+/**
  * 요소의 속성 값, 없으면 null
  */
 const attribute = (node, name) => node.attrs?.find(item => item.name === name)?.value ?? null;
@@ -76,10 +86,10 @@ function scopeStyle(css, fail) {
  * 1. 문서 전체 태그 거부, 본문 조각만 허용
  * 2. 외부 파일·claude.ai 전용 기능·중복 id 검사
  * 3. 스타일을 본문에서 떼어 범위 지정
- * 4. 참조한 이미지 이름과 목차 제목 수집
+ * 4. 참조한 이미지 이름, 목차 제목, 주석 수집
  */
 export function prepareHtml(source) {
-  const problems = new Set(), images = [], links = [], headings = [], styles = [], ids = new Set();
+  const problems = new Set(), images = [], links = [], headings = [], notes = [], styles = [], ids = new Set();
 
   /**
    * 같은 이유는 한 번만 기록
@@ -89,6 +99,17 @@ export function prepareHtml(source) {
   const whole = /<(!doctype|html|head|body)\b/i.exec(source.replace(/<script\b[\s\S]*?<\/script>|<!--[\s\S]*?-->/gi, ''));
   if (whole) fail(`본문 조각만 사용, 문서 태그 제거 필요: <${whole[1]}>`);
   const tree = parseFragment(source);
+
+  /**
+   * 주석에 글자 서식이 아닌 요소나 팝업에 복제될 id가 있으면 거부
+   */
+  const checkNote = node => {
+    for (const child of node.childNodes) {
+      if (!noteContent.has(child.nodeName)) fail(`ken-note 안에 쓸 수 없는 태그: <${child.nodeName}>`);
+      if (child.attrs && attribute(child, 'id') !== null) fail('ken-note 안에는 id를 쓸 수 없음');
+      if (child.childNodes) checkNote(child);
+    }
+  };
 
   /**
    * 노드를 검사하고 하위 노드로 이동, 스타일은 트리에서 제거
@@ -114,6 +135,13 @@ export function prepareHtml(source) {
       }
     }
     if (name === 'a') links.push(node);
+    if (name === 'ken-note') {
+      for (let parent = node.parentNode; parent; parent = parent.parentNode)
+        if (noteBlocked.has(parent.nodeName)) fail(`<${parent.nodeName}> 안에는 주석을 쓸 수 없음`);
+      if (!textOf(node).trim()) fail('ken-note에 주석 내용 필요');
+      checkNote(node);
+      notes.push(node);
+    }
     if ((name === 'h2' || name === 'h3') && !hidden) headings.push(node);
     const inside = hidden || folded.has(name) || attribute(node, 'hidden') !== null;
     // template의 내용은 별도 트리에 있음
@@ -125,7 +153,9 @@ export function prepareHtml(source) {
     }
   };
   visit(tree, false);
-  return { tree, images, links, headings, ids, styles, problems: [...problems], attachmentIds: [...new Set(images.map(item => item.key))] };
+  // 주석 번호가 쓰는 id를 원고가 먼저 쓰면 팝업이 다른 요소를 가리킴
+  if (notes.length && [...ids].some(id => id.startsWith('annotation-'))) fail('annotation-으로 시작하는 id는 주석이 사용');
+  return { tree, images, links, headings, notes, ids, styles, problems: [...problems], attachmentIds: [...new Set(images.map(item => item.key))] };
 }
 
 /**
@@ -133,11 +163,12 @@ export function prepareHtml(source) {
  *
  * 1. 이미지를 공개 주소·크기로 바꾸고 기존 확대·테마 전환 기능에 연결
  * 2. post:주소 링크를 실제 글 주소로 바꾸고 역링크 대상으로 기록
- * 3. id가 없는 제목에 고유 id를 붙이고 목차 항목 구성
+ * 3. 주석을 번호로 바꾸고 내용을 글 끝 목록으로 이동, Markdown 글과 같은 구조라 기존 팝업이 연결됨
+ * 4. id가 없는 제목에 고유 id를 붙이고 목차 항목 구성
  *
  * @throws Error 없는 글을 가리키는 링크가 있을 때
  */
-export function renderHtml({ tree, images, links, headings, ids, styles }, { image, post }) {
+export function renderHtml({ tree, images, links, headings, notes, ids, styles }, { image, post }) {
   // 이미지를 공개 주소·크기로 바꾸고 기존 확대·테마 전환 기능에 연결
   for (const { node, field, key } of images) {
     const file = image(key);
@@ -162,6 +193,17 @@ export function renderHtml({ tree, images, links, headings, ids, styles }, { ima
     setAttribute(node, 'href', target.href + (hash ? `#${hash}` : ''));
     wikiTargets.add(target.title);
   }
+  // 주석을 번호로 바꾸고 내용을 글 끝 목록으로 이동, 링크 주소를 바꾼 뒤에 내용을 꺼냄
+  const items = notes.map((node, index) => {
+    const label = index + 1, content = serialize(node).trim();
+    const mark = parseFragment(`<sup class="ken-annotation-ref" data-annotation-index="${index}" id="annotation-ref-${index}">`
+      + `<a href="#annotation-${index}" aria-label="주석 ${label}">[${label}]</a></sup>`).childNodes[0];
+    mark.parentNode = node.parentNode;
+    node.parentNode.childNodes[node.parentNode.childNodes.indexOf(node)] = mark;
+    return `<li id="annotation-${index}"><a href="#annotation-ref-${index}" data-annotation-return="1" aria-label="주석 ${label} 본문으로 돌아가기">${label}</a> `
+      + `<span class="ken-annotation-content">${content}</span></li>`;
+  });
+  const annotations = items.length ? `<section class="ken-annotations"><h2>주석</h2><ol role="list">${items.join('')}</ol></section>` : '';
   // id가 없는 제목에 고유 id를 붙이고 목차 항목 구성
   const toc = headings.map(node => {
     const label = textOf(node).replace(/\s+/g, ' ').trim() || '제목';
@@ -175,5 +217,5 @@ export function renderHtml({ tree, images, links, headings, ids, styles }, { ima
     return { id, label, depth: Number(node.nodeName[1]) };
   });
   const style = styles.length ? `<style>${styles.join('\n')}</style>` : '';
-  return { html: `${style}<div class="${scope.slice(1)}">${serialize(tree)}</div>`, headings: toc, wikiTargets: [...wikiTargets] };
+  return { html: `${style}<div class="${scope.slice(1)}">${serialize(tree)}</div>${annotations}`, headings: toc, wikiTargets: [...wikiTargets] };
 }
