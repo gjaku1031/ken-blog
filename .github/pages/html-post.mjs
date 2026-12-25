@@ -163,6 +163,7 @@ export function prepareHtml(source) {
       for (let parent = node.parentNode; parent; parent = parent.parentNode)
         if (noteBlocked.has(parent.nodeName)) fail(`<${parent.nodeName}> 안에는 주석을 쓸 수 없음`);
       if (!textOf(node).trim()) fail('ken-note에 주석 내용 필요');
+      if (attribute(node, 'name')?.trim() === '') fail('ken-note의 name에 용어 이름 필요, 번호로 표시하려면 name 제거');
       checkNote(node);
       notes.push(node);
     }
@@ -187,7 +188,7 @@ export function prepareHtml(source) {
  *
  * 1. 이미지를 공개 주소·크기로 바꾸고 기존 확대·테마 전환 기능에 연결
  * 2. post:주소 링크를 실제 글 주소로 바꾸고 역링크 대상으로 기록
- * 3. 주석을 번호로 바꾸고 내용을 글 끝 목록으로 이동, Markdown 글과 같은 구조라 기존 팝업이 연결됨
+ * 3. 주석을 번호나 `name`에 적은 용어 이름으로 바꾸고 내용을 글 끝 목록으로 이동, Markdown 글과 같은 구조라 기존 팝업이 연결됨
  * 4. 코드 상자에 언어별 색과 복사 버튼 추가, Markdown 글과 같은 구조와 색
  * 5. id가 없는 제목에 고유 id를 붙이고 목차 항목 구성
  *
@@ -218,9 +219,12 @@ export async function renderHtml({ tree, images, links, headings, notes, codes, 
     setAttribute(node, 'href', target.href + (hash ? `#${hash}` : ''));
     wikiTargets.add(target.title);
   }
-  // 주석을 번호로 바꾸고 내용을 글 끝 목록으로 이동, 링크 주소를 바꾼 뒤에 내용을 꺼냄
+  // 이름 없는 주석에만 붙이는 번호, 이름 있는 주석이 섞여도 1부터 빠짐없이 이어짐
+  let numbered = 0;
+  // 이름은 aria-label에도 들어가므로 따옴표까지 바꿈
+  // 주석을 번호나 용어 이름으로 바꾸고 내용을 글 끝 목록으로 이동, 링크 주소를 바꾼 뒤에 내용을 꺼냄
   const items = notes.map((node, index) => {
-    const label = index + 1, content = serialize(node).trim();
+    const label = escapeText(attribute(node, 'name')?.trim() ?? String(++numbered)).replaceAll('"', '&quot;'), content = serialize(node).trim();
     const mark = parseFragment(`<sup class="ken-annotation-ref" data-annotation-index="${index}" id="annotation-ref-${index}">`
       + `<a href="#annotation-${index}" aria-label="주석 ${label}">[${label}]</a></sup>`).childNodes[0];
     mark.parentNode = node.parentNode;

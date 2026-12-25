@@ -52,6 +52,14 @@ test('notes become numbered references with a list at the end', async () => {
   assert.doesNotMatch((await render('<p>주석 없음</p>')).html, /ken-annotations/);
 });
 
+// 이름을 적은 주석은 본문과 목록에 용어로 나오고, 나머지 번호는 건너뛰지 않으며 이름의 특수 문자가 태그로 바뀌지 않는지 검증
+test('named notes show the term and leave no gap in the numbers', async () => {
+  const { html } = await render('<p>첫째<ken-note>가</ken-note> 둘째<ken-note name=" 무어의 법칙 ">나</ken-note> 셋째<ken-note>다</ken-note> 넷째<ken-note name="a&lt;b&quot;c">라</ken-note></p>');
+  assert.match(html, /첫째<sup[^>]*><a [^>]*>\[1\]<\/a><\/sup> 둘째<sup[^>]*id="annotation-ref-1"><a href="#annotation-1" aria-label="주석 무어의 법칙">\[무어의 법칙\]<\/a><\/sup> 셋째<sup[^>]*><a [^>]*>\[2\]<\/a>/);
+  assert.match(html, /<li id="annotation-1"><a [^>]*aria-label="주석 무어의 법칙 본문으로 돌아가기">무어의 법칙<\/a> <span class="ken-annotation-content">나<\/span><\/li><li id="annotation-2"><a [^>]*>2<\/a>/);
+  assert.match(html, /<li id="annotation-3"><a href="#annotation-ref-3" data-annotation-return="1" aria-label="주석 a&lt;b&quot;c 본문으로 돌아가기">a&lt;b&quot;c<\/a>/);
+});
+
 // 코드 상자가 언어별 색과 복사 버튼을 얻고 원문 글자는 그대로 남는지 검증
 test('code blocks are highlighted without changing their text', async () => {
   const source = '#include &lt;stdio.h&gt;\n\nint main(void) { return a &amp;&amp; b; }';
@@ -76,6 +84,7 @@ test('content that cannot work on the blog is rejected with a reason', async t =
     '문서 전체': ['<!doctype html><html><body><p>x</p></body></html>', /본문 조각만/],
     '제목 안 주석': ['<h2>절<ken-note>x</ken-note></h2>', /<h2> 안에는/],
     '빈 주석': ['<p>a<ken-note> </ken-note></p>', /주석 내용 필요/],
+    '빈 주석 이름': ['<p>a<ken-note name=" ">x</ken-note></p>', /name에 용어 이름/],
     '주석 안 문단': ['<p>a<ken-note><img alt="b" src="attachment:b"></ken-note></p>', /쓸 수 없는 태그: <img>/],
     '주석 id 충돌': ['<p id="annotation-0">a<ken-note>x</ken-note></p>', /annotation-으로/],
     '글 제목 중복': ['<h1>제목</h1>', /h1은/],
