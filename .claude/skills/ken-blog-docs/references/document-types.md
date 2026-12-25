@@ -144,9 +144,10 @@
 | 1 | `학습 목표` | 퀴즈로 점검할 수 있는 "~할 수 있음" 목록 |
 | 2 | `TL;DR` | 장마다 알게 되는 사실 목록. 목차를 옮기지 않음 |
 | 3 | `1. 장` / `(1) 절` | 번호를 붙인 제목(D-097). 여러 개념을 잇는 과정은 개념을 다 설명한 뒤에 둠 |
-| 4 | `핵심 용어` | 정의 블록과 같은 문구의 표 |
+| 4 | `핵심 용어` | 정의 블록과 같은 문구의 표. 제목 아래에 항상 접어 둠(D-126) |
 | 5 | `퀴즈` | 카드 한 장에 한 문제씩 푸는 객관식. 정의를 묻는 문제는 넣지 않음(D-111) |
 | 6 | `참고 자료` | |
+| 7 | 주석 목록 | 렌더러가 글 끝에 붙임. 원고의 스크립트로 항상 접음(D-126) |
 
 - 본문 요소: 내용에 맞는 것을 골라 쓰고, 모든 절을 같은 틀에 맞추지 않음(D-113)
 
@@ -160,7 +161,7 @@
 | ⚙️ 암기 주석 `<ken-note name="⚙️ 암기">` | 아래 기준을 모두 만족하는 것에만, 한 절에 하나쯤(D-120, D-121). 굵은 글씨로 항목 이름과 떠올릴 질문이나 한마디를 먼저 적고, 답은 줄마다 `<i style="display:block; font-style:normal">`로 나눔 | 명사형이나 평서체 |
 | 표 | 비교, 값과 뜻의 짝 | 명사형 |
 | 코드 | 언어를 항상 적음(D-103). 명령어와 결과를 함께 보일 때는 `bash`로 적고, 명령어마다 윗줄에 뜻을 주석으로 달고 사이를 한 줄 비움(D-123) | |
-| 접기 `<details>` | 코드를 실행해 확인하는 부분(D-119). 제목은 "주소로 구역 확인하기"처럼 무엇을 확인하는지 적음 | 본문과 같음 |
+| 접기 `<details>` | 코드를 실행해 확인하는 부분(D-119), `핵심 용어` 표와 주석 목록(D-126). 제목은 "주소로 구역 확인하기"처럼 무엇을 확인하는지 적음 | 본문과 같음 |
 
 - 암기 주석을 다는 기준: 셋을 모두 만족할 때만 닮(D-121)
   1. 그 장이 중심으로 설명하는 내용. 다른 장에서 자세히 다루면 그 장에서 외움
@@ -179,6 +180,26 @@ sup > a[aria-label^="주석 ⚙️"]::before { content:"⚙️"; font-size:17px;
 ```js
 for (const mark of document.querySelectorAll('sup > a[aria-label^="주석 ⚙️"]'))
   mark.addEventListener('click', event => { event.preventDefault(); mark.focus({ preventScroll: true }); });
+```
+
+- 핵심 용어와 주석 접기(D-126): 용어 표는 원고에서 `<details><summary>용어 23개</summary>`로 감쌈. 주석 목록은 원고의 스크립트에 아래를 넣어 접음. 목록은 원고 밖, 원고보다 뒤에 있어 모양도 스크립트에서 정하고 문서를 다 읽은 다음에 접음. 암기 주석의 스크립트보다 뒤에 둠
+
+```js
+const foldNotes = () => {
+  const notes = document.querySelector('.ken-annotations > ol');
+  if (!notes) return;
+  const fold = document.createElement('details');
+  fold.innerHTML = `<summary style="font-size:16px">주석 ${notes.children.length}개</summary>`;
+  notes.style.cssText = 'display:grid; grid-template-columns:minmax(0, 1fr); gap:6px; margin:12px 0 0; padding:0; list-style:none';
+  notes.parentElement.replaceChildren(fold);
+  fold.append(notes);
+  for (const link of document.querySelectorAll('.ken-annotation-ref > a'))
+    link.addEventListener('click', event => { if (!event.defaultPrevented) fold.open = true; });
+  const target = location.hash.startsWith('#annotation-') && document.getElementById(location.hash.slice(1));
+  if (target && fold.contains(target)) { fold.open = true; target.scrollIntoView(); }
+};
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', foldNotes);
+else foldNotes();
 ```
 
 - 독자: 그 주제를 전혀 모르는 사람. 새 용어는 왜 필요한지 → 무엇인지 → 어디에 쓰이는지 순서로 적고, 이름만 늘어놓는 용어는 주석으로 옮기거나 뺌(D-117)
