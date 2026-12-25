@@ -9,6 +9,11 @@
 /* 코드 블록·복사 버튼·인라인 코드 */
 .markdown-body pre { overflow:auto; padding:18px; border-radius:8px; background:var(--code-bg); color:var(--code-fg); font-family:var(--font-mono),monospace; font-size:13px; line-height:1.65; }
 .markdown-body pre.ken-code { position:relative; padding-top:38px; }
+/* 코드 상자 왼쪽 위의 언어 이름, 복사할 때 빠지도록 글자가 아닌 장식으로 표시 */
+.markdown-body pre.ken-code[data-language]::before { content:attr(data-language); position:absolute; top:9px; left:18px; color:#adb5bd; font:12px/1.65 var(--font-sans),sans-serif; text-transform:capitalize; }
+.markdown-body pre.ken-code:is([data-language="json"],[data-language="yaml"],[data-language="yml"],[data-language="sql"],[data-language="html"],[data-language="css"])::before { text-transform:uppercase; }
+.markdown-body pre.ken-code:is([data-language="javascript"],[data-language="js"])::before { content:"JavaScript"; }
+.markdown-body pre.ken-code:is([data-language="typescript"],[data-language="ts"])::before { content:"TypeScript"; }
 .markdown-body .code-copy { position:absolute; top:6px; right:8px; padding:4px 9px; background:#343a40; border:1px solid #495057; border-radius:5px; color:#fff; font-size:12px; }
 .markdown-body :not(pre)>code { padding:.15em .35em; border-radius:4px; background:var(--soft); color:var(--inline-fg); font-family:var(--font-mono),monospace; }
 /* 본문 표의 가로 스크롤·셀 경계 */
