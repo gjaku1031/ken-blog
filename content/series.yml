@@ -56,4 +56,4 @@ http-journey:
 operating-system:
   name: 운영체제
   kind: series
-  description: 운영체제 강의를 들으며 배운 것을 직접 눌러 볼 수 있는 그림과 함께 한 주씩 정리하는 시리즈.
+  description: 프로그램이 실행되는 동안 커널과 하드웨어가 하는 일을 직접 눌러 보는 그림으로 풀어 쓰는 시리즈.
