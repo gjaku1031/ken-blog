@@ -328,11 +328,11 @@ const unique = (values: string[]) => [...new Set(values.filter(Boolean))].sort()
 const chronological = (a: Post, b: Post) => a.publishedAt.localeCompare(b.publishedAt) || a.id - b.id;
 
 /**
- * 렌더된 본문에서 검색용 텍스트 추출
+ * 렌더된 본문에서 검색용 텍스트 추출, HTML 원고의 스타일·코드는 제외
  */
 function searchText(html: string): string {
   const named: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
-  return html.replace(/<[^>]*>/g, " ").replace(/&(#(?:x[0-9a-f]+|[0-9]+)|[a-z]+);/gi, (entity, code: string) => {
+  return html.replace(/<(style|script)\b[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]*>/g, " ").replace(/&(#(?:x[0-9a-f]+|[0-9]+)|[a-z]+);/gi, (entity, code: string) => {
     code = code.toLowerCase();
     if (!code.startsWith("#")) return named[code] ?? entity;
     const number = code.startsWith("#x") ? Number.parseInt(code.slice(2), 16) : Number.parseInt(code.slice(1), 10);

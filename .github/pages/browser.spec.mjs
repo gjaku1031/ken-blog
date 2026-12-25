@@ -400,3 +400,30 @@ test('mobile posts and project pages fit the viewport', async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
 });
+
+// HTML 원고의 상호작용이 동작하고 그 스타일이 블로그 화면으로 새지 않는지 검증
+test('html posts run their own scripts without restyling the site', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/ken-blog/post/fixture-20/');
+  await page.locator('#add').click(); await page.locator('#add').click();
+  await expect(page.locator('#count')).toHaveText('2');
+
+  /**
+   * 첫 요소에 실제로 적용된 색상 값
+   */
+  const style = (selector, name) => page.locator(selector).first().evaluate((element, key) => getComputedStyle(element)[key], name);
+  expect(await style('#add', 'color')).toBe('rgb(1, 2, 3)');
+  for (const selector of ['.site-header a', '.site-header button', '.site-footer a', '.post-toc a'])
+    expect(await style(selector, 'color'), selector).not.toBe('rgb(1, 2, 3)');
+  expect(await style('.box', 'backgroundColor')).toBe('rgb(215, 245, 236)');
+  // 블로그 테마 값만 바꿔도 원고의 어두운 색으로 전환
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  expect(await style('.box', 'backgroundColor')).toBe('rgb(20, 53, 45)');
+  // 자동으로 붙인 제목 id로 목차 이동, 다른 글 링크는 실제 주소로 이동
+  await expect(page.locator('.post-toc a')).toHaveText(['눌러 보기', '마지막 제목']);
+  await page.locator('.html-post a').click();
+  await expect(page).toHaveURL(/\/post\/fixture-2\//);
+  expect(errors).toEqual([]);
+});

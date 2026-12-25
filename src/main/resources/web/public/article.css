@@ -102,6 +102,7 @@
 /* 본문 제목·인용·표·문단 간격 */
 .markdown-body { margin-top: 28px; font-size: 17px; line-height: 1.8; overflow-wrap: anywhere; word-break: keep-all; }
 .markdown-body > :first-child { margin-top: 0; }
+.html-post > :first-child { margin-top: 0; }
 .markdown-body p { margin: 0 0 16px; }
 .markdown-body h1 { font-size: var(--heading-1-size); margin: 38px 0 14px; }
 .markdown-body h2 { font-size: var(--heading-2-size); margin: 36px 0 12px; }

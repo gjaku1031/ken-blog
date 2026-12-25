@@ -4,7 +4,7 @@
 
 | 파일 | 내용 |
 | --- | --- |
-| `posts/{slug}.md` | 글 한 편. 파일 이름이 주소가 됨(`/ken-blog/post/{slug}/`) |
+| `posts/{slug}.html`, `posts/{slug}.md` | 글 한 편. 파일 이름이 주소가 됨(`/ken-blog/post/{slug}/`). 누르거나 움직이는 요소가 있으면 HTML, 글만 있으면 Markdown |
 | `images/{이름}.png` | 본문 이미지(`.jpg`도 가능, 10MiB 이하) |
 | `series.yml` | 프로젝트와 시리즈. 적힌 순서대로 화면에 나옴 |
 | `categories.yml` | 분류. 적힌 순서대로 화면에 나옴 |
@@ -31,6 +31,38 @@
 2. 본문 이미지가 있으면 `images/cache-flow.png`로 저장.
 3. `npm run build:site`로 확인. 틀린 곳이 있으면 파일 이름과 이유를 알리고 멈춤.
 4. 커밋하고 push.
+
+## HTML 글
+
+맨 위의 글 정보는 Markdown과 같고, 그 아래에 본문 조각만 씀. 상단 메뉴·제목·목차·검색·테마 전환은 블로그가 맡음.
+
+```html
+---
+title: 캐시가 만료되는 과정
+date: 2026-12-25
+status: published
+---
+<style>
+  .panel { background: var(--soft); color: var(--text); }
+</style>
+<h2>직접 눌러 보기</h2>
+<div class="panel"><button id="next" type="button">1초 뒤</button> <output id="age">0</output></div>
+<p>자세한 설명은 <a href="post:my-first-post">앞 글</a>에 있음.</p>
+<script>
+{
+  let age = 0;
+  document.getElementById('next').onclick = () => { document.getElementById('age').textContent = ++age; };
+}
+</script>
+```
+
+- `<html>`·`<head>`·`<body>`와 `<h1>`은 쓰지 않음. 본문 제목은 `<h2>`부터이고 `<h2>`·`<h3>`이 목차가 됨.
+- `<style>`은 이 글의 본문에만 적용됨. `:root`와 `body`도 본문 영역을 뜻함.
+- 색은 `--text`, `--text2`, `--muted`, `--card`, `--soft`, `--line`, `--accent` 같은 블로그 변수([theme.css](../src/main/resources/web/shared/theme.css))를 쓰면 두 테마에 맞음. 따로 정할 때는 `:root[data-theme="dark"] .panel`처럼 씀. 스크립트로 색을 칠하면 `document`의 `site-theme` 이벤트에서 다시 칠함.
+- 이미지는 `<img alt="설명" src="attachment:이름">`, 어두운 테마용은 `data-dark-src="attachment:이름-dark"`. 다른 글은 `href="post:파일이름"`.
+- 스크립트와 스타일은 파일 안에 모두 넣음. 외부 파일을 부르거나 id가 겹치거나 없는 글을 가리키면 빌드가 멈춤.
+- 본문 폭은 넓은 화면에서 약 720px, 휴대폰에서 약 300px.
+- 눌러야만 나오는 내용은 검색과 훑어보기에서 빠지므로 핵심은 글로도 씀.
 
 ## 글 정보 항목
 

@@ -146,8 +146,8 @@ function readSeries(text, report) {
 /**
  * 원고 한 편의 머리말을 검사하고 본문과 분리
  */
-function readPost(slug, text, categories, series, report) {
-  const name = `posts/${slug}.md`;
+function readPost(slug, format, text, categories, series, report) {
+  const name = `posts/${slug}.${format}`;
 
   /**
    * 원고 이름을 붙인 오류 기록
@@ -177,7 +177,7 @@ function readPost(slug, text, categories, series, report) {
   const related = row.related ? series.find(item => item.key === row.related && item.kind === 'PROJECT') : null;
   if (related === undefined) fail(`series.yml에 없는 프로젝트: ${row.related}`);
   if (row.series ? !/^[1-9]\d{0,3}$/.test(row.order ?? '') : row.order) fail(row.series ? 'series가 있으면 order에 1 이상의 순서가 필요함' : 'order는 series와 함께 사용');
-  return { slug, title: row.title, summary: row.summary ?? '', publishedAt: time?.at, publishedDate: time?.date, draft: row.status === 'draft',
+  return { slug, format, file: name, title: row.title, summary: row.summary ?? '', publishedAt: time?.at, publishedDate: time?.date, draft: row.status === 'draft',
     category: category ?? null, group: group ?? null, order: row.series ? Number(row.order) : null, related: related ?? null,
     tags, legacyPath: row.legacyPath || null, body: text.slice(match[0].length) };
 }
@@ -186,7 +186,7 @@ function readPost(slug, text, categories, series, report) {
  * 저장소의 원고·시리즈·분류 파일을 읽어 정적 생성 입력으로 변환
  *
  * 1. 분류·시리즈를 먼저 읽고 원고의 참조 검사
- * 2. 시리즈 안의 순서와 옛 주소 중복 검사
+ * 2. 원고 이름·시리즈 안의 순서·옛 주소 중복 검사
  * 3. 모은 오류를 한 번에 알리고 중단
  * 4. 발행한 글만 남기고 출간 순서대로 내부 ID 부여
  * 5. 시리즈·분류 탐색 목록과 대문 구성
@@ -206,16 +206,17 @@ export async function loadContent(folder) {
   const rows = [];
   for (const entry of (await readdir(join(folder, 'posts'), { withFileTypes: true })).sort((a, b) => a.name < b.name ? -1 : 1)) {
     if (entry.name.startsWith('.')) continue;
-    if (!entry.isFile() || !entry.name.endsWith('.md')) { report(`posts/${entry.name}`, '.md 원고 파일만 둘 수 있음'); continue; }
-    const post = readPost(entry.name.slice(0, -3), await readText(join(folder, 'posts', entry.name)), categories, groups, report);
+    const [, slug, format] = /^(.*)\.(md|html)$/.exec(entry.name) ?? [];
+    if (!entry.isFile() || !format) { report(`posts/${entry.name}`, '.md 또는 .html 원고 파일만 둘 수 있음'); continue; }
+    const post = readPost(slug, format, await readText(join(folder, 'posts', entry.name)), categories, groups, report);
     if (post) rows.push(post);
   }
-  // 시리즈 안의 순서와 옛 주소 중복 검사
+  // 형식만 다른 같은 이름의 원고, 시리즈 안의 순서와 옛 주소 중복 검사
   const taken = new Map();
-  for (const post of rows) for (const key of [post.group && `${post.group.key} 시리즈의 order ${post.order}`, post.legacyPath && `legacyPath ${post.legacyPath}`]) {
+  for (const post of rows) for (const key of [`주소 ${post.slug}`, post.group && `${post.group.key} 시리즈의 order ${post.order}`, post.legacyPath && `legacyPath ${post.legacyPath}`]) {
     if (!key) continue;
-    if (taken.has(key)) report(`posts/${post.slug}.md`, `${key} 중복, 먼저 쓴 글: ${taken.get(key)}.md`);
-    else taken.set(key, post.slug);
+    if (taken.has(key)) report(post.file, `${key} 중복, 먼저 쓴 글: ${taken.get(key).slice('posts/'.length)}`);
+    else taken.set(key, post.file);
   }
   // 모은 오류를 한 번에 알리고 중단
   if (errors.length) throw new Error(`글 정보 오류 ${errors.length}건\n${errors.map(line => `- ${line}`).join('\n')}`);

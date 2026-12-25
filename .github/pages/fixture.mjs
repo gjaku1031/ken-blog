@@ -17,6 +17,18 @@ const bodies = Array.from({ length: 34 }, (_, index) =>
 bodies[0] += '\n\n' + '여백 문단\n\n'.repeat(50) + '```mermaid\ngraph TD\n A-->B\n```';
 
 /**
+ * 스타일·스크립트를 가진 20번째 글의 HTML 본문, 블로그 화면과 겹치는 선택자로 격리 검사
+ */
+const interactive = `<style>
+:root { --box: #d7f5ec; } :root[data-theme="dark"] { --box: #14352d; }
+a, button { color: rgb(1, 2, 3); } .box { background: var(--box); animation: appear 1ms; } @keyframes appear { from { opacity: 0; } }
+</style>
+<h2>눌러 보기</h2><p>본문 전용 검색어 needle-20. <a href="post:fixture-2#section-첫-제목">검사 글 2</a></p>
+<div class="box"><button id="add" type="button">더하기</button> <output id="count">0</output></div>
+<script>{ let count = 0; document.getElementById('add').onclick = () => { document.getElementById('count').textContent = ++count; }; }</script>
+<h2>마지막 제목</h2><p>끝</p>`;
+
+/**
  * 가상 프로젝트 소개 본문, 현재 원고의 두 고정 배치도 실제 브라우저 렌더 경로로 검증
  */
 const intro = ['## 프로젝트 소개\n\n프로젝트 본문', ...['doc-71ac4b10-9f99-4251-893d-a57dd46ad334', 'project-8d420603-48bb-4e29-8983-e08a6e649f80']
@@ -35,10 +47,11 @@ export async function writeFixture(folder) {
   await Promise.all(bodies.map((body, index) => {
     // 초 단위로 시각을 달리해 번호가 큰 글을 최신 글로 고정
     const date = `2026-01-01 09:00:${String(index).padStart(2, '0')}`;
-    return writeFile(join(folder, `posts/fixture-${index + 1}.md`), `---\ntitle: 검사 글 ${index + 1}\nsummary: 가상 공개 글\ndate: ${date}\nstatus: published\n` +
+    const html = index === 19;
+    return writeFile(join(folder, `posts/fixture-${index + 1}.${html ? 'html' : 'md'}`), `---\ntitle: 검사 글 ${index + 1}\nsummary: 가상 공개 글\ndate: ${date}\nstatus: published\n` +
       (index % 2 ? 'category: a-last\ntags: [plain]\n' : 'category: z-first/child\ntags: [A|B]\n') +
       // 프로젝트 소속 문서와 구분되는 다섯 공개 관련 글, 옛 강의 주소의 이동 관계
-      (index < 5 ? 'related: demo\n' : '') + (index ? '' : 'legacyPath: course/old/chapters/first\n') + `---\n${body}`);
+      (index < 5 ? 'related: demo\n' : '') + (index ? '' : 'legacyPath: course/old/chapters/first\n') + `---\n${html ? interactive : body}`);
   }));
   await writeFile(join(folder, 'posts/project-intro.md'), '---\ntitle: 프로젝트 소개\nsummary: 가상 공개 글\ndate: 2026-01-01 08:00\nstatus: published\n' +
     `series: demo\norder: 1\nlegacyPath: project/demo/docs/intro\n---\n${intro}`);

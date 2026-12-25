@@ -1,6 +1,7 @@
 import { BASE, sitePath as route, checkedSlug, postPath, wikiKey } from '../../src/main/resources/web/shared/site-path.ts';
 import { build as bundle } from "esbuild";
 import { loadContent, readImage } from "./content.mjs";
+import { prepareHtml, renderHtml } from "./html-post.mjs";
 import { buildWebAssets } from "../../src/main/resources/web/build.mjs";
 import { writeFile, mkdir, rm, cp, readdir, stat, rename } from "node:fs/promises";
 import { createHash } from "node:crypto";
@@ -79,7 +80,7 @@ async function checkArtifact() {
  * 2. 브라우저 번들과 본문 렌더러 준비
  * 3. 본문에서 참조한 이미지와 프로젝트 배지를 해시 이름으로 복사
  * 4. 최초 출간 글을 위키 제목의 대표 주소로 선택
- * 5. 본문 렌더 중 누락·형식 오류 이미지를 모아 거부
+ * 5. Markdown·HTML 본문을 렌더하고 누락·형식 오류를 모아 거부
  * 6. 정적 문서를 생성하고 산출물 검사
  * 7. 검증 완료한 임시 산출물로 출력 디렉터리 교체
  */
@@ -101,11 +102,12 @@ async function main() {
   // 본문에서 참조한 이미지와 프로젝트 배지를 해시 이름으로 복사
   const problems = [], images = new Map(), badges = new Map();
   for (const post of snapshot.posts) {
-    post.prepared = prepareMarkdown(post.body);
+    post.prepared = post.format === 'html' ? prepareHtml(post.body) : prepareMarkdown(post.body);
+    for (const message of post.prepared.problems ?? []) problems.push(`${post.file}: ${message}`);
     for (const key of post.prepared.attachmentIds) {
       if (images.has(key)) continue;
       try { images.set(key, await publishImage(join(contentDir, "images"), key, "attachment")); }
-      catch (error) { problems.push(`posts/${post.slug}.md: ${error.message}`); }
+      catch (error) { problems.push(`${post.file}: ${error.message}`); }
     }
   }
   for (const group of snapshot.series) for (const badge of group.stackBadges) {
@@ -119,16 +121,22 @@ async function main() {
   for (const post of [...snapshot.posts].sort((a, b) => a.id - b.id)) {
     const key = wikiKey(post.title); if (!links.has(key)) links.set(key, postPath(post));
   }
-  // 본문 렌더 중 누락·형식 오류 이미지를 모아 거부
+  // Markdown·HTML 본문을 렌더하고 누락·형식 오류를 모아 거부
+  const bySlug = new Map(snapshot.posts.map(post => [post.slug, { href: postPath(post), title: post.title }]));
   for (const post of snapshot.posts) {
+    if (post.format === 'html') {
+      try { post.rendered = renderHtml(post.prepared, { image: key => images.get(key), post: slug => bySlug.get(slug) }); }
+      catch (error) { problems.push(`${post.file}: ${error.message}`); }
+      continue;
+    }
     const rendered = await renderPreparedMarkdown(post.prepared, { attachmentUrl: key => images.get(key)?.url ?? null,
       attachmentSize: key => images.get(key) ?? null,
       wikiUrl: title => links.get(wikiKey(title)) ?? null });
     if (rendered.html.includes('class="blocked-image"') && post.prepared.attachmentIds.every(key => images.has(key)))
-      problems.push(`posts/${post.slug}.md: 표시할 수 없는 이미지가 있음. ![설명](attachment:파일이름) 형식과 |dark=·|w=·|a= 값을 확인`);
+      problems.push(`${post.file}: 표시할 수 없는 이미지가 있음. ![설명](attachment:파일이름) 형식과 |dark=·|w=·|a= 값을 확인`);
     post.rendered = { html: rendered.html, headings: rendered.headings, wikiTargets: rendered.wikiTargets };
   }
-  if (problems.length) throw new Error(`이미지 오류 ${problems.length}건\n${problems.map(line => `- ${line}`).join("\n")}`);
+  if (problems.length) throw new Error(`본문·이미지 오류 ${problems.length}건\n${problems.map(line => `- ${line}`).join("\n")}`);
   // 정적 문서를 생성하고 산출물 검사
   await generateSite({ snapshot, assets, gaMeasurementId: process.env.GA_MEASUREMENT_ID }, staging);
   await checkArtifact();

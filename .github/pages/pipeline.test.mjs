@@ -103,7 +103,8 @@ test('invalid content metadata names the file and the reason', async t => {
     '발행 상태 오타': [{ 'posts/a.md': article({ status: 'publish' }) }, /status는/],
     '태그 중복': [{ 'posts/a.md': article({ tags: '[HTTP, http]' }) }, /tags 중복/],
     '파일 이름 형식': [{ 'posts/My Post.md': article() }, /파일 이름은/],
-    '원고 아닌 파일': [{ 'posts/a.txt': '' }, /\.md 원고 파일만/],
+    '원고 아닌 파일': [{ 'posts/a.txt': '' }, /\.html 원고 파일만/],
+    '형식만 다른 같은 이름': [{ 'posts/a.md': article(), 'posts/a.html': article() }, /posts\/a\.md: 주소 a 중복, 먼저 쓴 글: a\.html/],
     '초안의 오류': [{ 'posts/a.md': article({ status: 'draft', series: 'missing', order: 1 }) }, /없는 시리즈/],
     '상위 분류 없음': [{ 'categories.yml': 'web/http: HTTP\n' }, /상위 분류 없음: web/],
   };
@@ -116,6 +117,7 @@ test('build publishes referenced images and preserves the previous artifact on f
   'series.yml': series, 'badges/next-js.png': png, 'images/shot.png': png, 'images/unused.png': png, 'images/secret.png': png,
   'posts/intro.md': article({ series: 'demo', order: 1 }, '![설명|dark=shot|w=50|a=center](attachment:shot)'),
   'posts/other.md': article({}, '![같은 이미지](attachment:shot)'),
+  'posts/lab.html': article({ title: '실습' }, '<style>button { color: red }</style><h2>실습</h2><img alt="그림" src="attachment:shot"><a href="post:intro">소개</a><script>const hiddenCode = 1;</script>'),
   'posts/hidden.md': article({ title: '비밀 초안', status: 'draft' }, '비공개 본문 ![초안](attachment:secret)'),
 }, async dir => {
   const output = join(dir, 'site');
@@ -131,6 +133,14 @@ test('build publishes referenced images and preserves the previous artifact on f
   assert.equal(assets.filter(name => /^stack-next-js-[0-9a-f]{64}\.png$/.test(name)).length, 1);
   const page = await readFile(join(output, 'post/intro/index.html'), 'utf8');
   assert.match(page, /attachment-shot-[0-9a-f]{64}\.png/);
+  // HTML 원고도 같은 이미지·목차·역링크를 쓰고 코드와 스타일은 검색 색인에 넣지 않음
+  const lab = await readFile(join(output, 'post/lab/index.html'), 'utf8');
+  assert.match(lab, /<style>\.html-post button \{ color: red \}<\/style><div class="html-post">/);
+  assert.match(lab, /<img alt="그림" src="\/ken-blog\/assets\/attachment-shot-[0-9a-f]{64}\.png"/);
+  assert.match(lab, /<a href="#section-실습">실습<\/a>/);
+  assert.match(page, /href="\/ken-blog\/post\/lab\/"/);
+  const index = await readFile(join(output, 'assets', assets.find(name => /^search-.*\.json$/.test(name))), 'utf8');
+  assert.match(index, /실습/); assert.doesNotMatch(index, /hiddenCode|color: red/);
   // 초안의 제목·본문·주소가 어떤 산출물에도 남지 않음
   for (const entry of await readdir(output, { recursive: true, withFileTypes: true }))
     if (entry.isFile() && /\.(html|json|xml)$/.test(entry.name))
@@ -139,6 +149,8 @@ test('build publishes referenced images and preserves the previous artifact on f
     '빠진 이미지': ['posts/bad.md', article({}, '![x](attachment:missing)'), /posts\/bad\.md: 이미지 파일 없음: .*missing/],
     '빠진 다크 이미지': ['posts/bad.md', article({}, '![x|dark=missing|w=50|a=center](attachment:shot)'), /missing/],
     '지원하지 않는 이미지 주소': ['posts/bad.md', article({}, '![x](../images/shot.png)'), /posts\/bad\.md: 표시할 수 없는 이미지/],
+    '빠진 HTML 이미지': ['posts/bad.html', article({}, '<img alt="x" src="attachment:missing">'), /posts\/bad\.html: 이미지 파일 없음/],
+    '없는 글 링크': ['posts/bad.html', article({}, '<a href="post:hidden">x</a>'), /posts\/bad\.html: 발행한 글이 없는 링크: post:hidden/],
     '이름만 png인 파일': ['images/shot.png', 'not an image', /이미지 내용이 확장자와 다름/],
     '빠진 배지': ['series.yml', series.replace('Next.js', 'Vue'), /stack Vue - 이미지 파일 없음/],
   };

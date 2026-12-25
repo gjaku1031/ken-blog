@@ -33,6 +33,8 @@
     "@types/nunjucks": "3.2.6",
     "esbuild": "0.25.12",
     "nunjucks": "3.2.4",
+    "parse5": "8.1.1",
+    "postcss": "8.5.35",
     "typescript": "5.9.3",
     "yaml": "2.9.1"
   },
