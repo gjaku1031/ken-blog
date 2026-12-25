@@ -52,3 +52,8 @@ http-journey:
   name: 요청 하나가 서버에 닿기까지
   kind: series
   description: 브라우저의 요청 하나가 서버 코드에 닿기까지 거치는 길을 따라가며 한 편에 개념 하나씩 HTTP를 공부하는 시리즈.
+
+operating-system:
+  name: 운영체제
+  kind: series
+  description: 운영체제 강의를 들으며 배운 것을 직접 눌러 볼 수 있는 그림과 함께 한 주씩 정리하는 시리즈.
