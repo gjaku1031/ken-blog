@@ -1,6 +1,7 @@
 /* 모든 화면의 공통 글꼴과 요소 기본값 */
 @import '@fontsource-variable/noto-sans-kr/index.css';
 @import '@fontsource/ibm-plex-mono/400.css';
+@import '@noonnu/lee-seoyun/index.css';
 :root { font-family:var(--font-sans),system-ui,sans-serif; }
 * { box-sizing:border-box; }
 [hidden] { display:none!important; }

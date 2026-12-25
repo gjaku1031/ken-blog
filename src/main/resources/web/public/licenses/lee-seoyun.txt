@@ -1,0 +1,8 @@
+이서윤체 (LeeSeoyun)
+
+배포처: 산돌구름(sandollcloud.com), 눈누
+글꼴 소개: https://noonnu.cc/font_page/872
+웹 글꼴 패키지: @noonnu/lee-seoyun 0.1.0
+
+운영체제 시리즈의 그림 제목에 씀. 배포된 파일을 고치지 않고 그대로 제공함.
+글꼴을 고쳐서 다시 배포하거나 따로 파는 것은 허용되지 않음.
