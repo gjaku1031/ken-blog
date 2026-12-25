@@ -7,6 +7,8 @@ description: ken-blog 게시글·문서의 Mermaid 다이어그램(도식: 아�
 
 블로그의 공용 렌더러(`src/main/resources/web/shared/mermaid-render.ts`)는 Mermaid 원문을 검사한 뒤 그리며, 허용하지 않는 문법은 원문 그대로 표시한다. 그리기 전에 이 파일과 해당 레퍼런스를 읽는다.
 
+HTML 학습 글(운영체제 시리즈 등)의 그림에는 이 스킬의 Mermaid 문법·색·범례 규칙을 적용하지 않는다. 손그림 테두리의 HTML·SVG로 그리며, 기준은 `ken-blog-docs` 스킬 document-types.md의 'HTML 학습 글'이다(D-107, D-108). '사실 먼저' 규칙은 똑같이 지킨다.
+
 | 그릴 것 | 도식 | 먼저 읽을 레퍼런스 |
 | --- | --- | --- |
 | 모든 도식 공통 | — | [mermaid-common.md](references/mermaid-common.md) |
