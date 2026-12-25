@@ -125,7 +125,7 @@ async function main() {
   const bySlug = new Map(snapshot.posts.map(post => [post.slug, { href: postPath(post), title: post.title }]));
   for (const post of snapshot.posts) {
     if (post.format === 'html') {
-      try { post.rendered = renderHtml(post.prepared, { image: key => images.get(key), post: slug => bySlug.get(slug) }); }
+      try { post.rendered = await renderHtml(post.prepared, { image: key => images.get(key), post: slug => bySlug.get(slug) }); }
       catch (error) { problems.push(`${post.file}: ${error.message}`); }
       continue;
     }

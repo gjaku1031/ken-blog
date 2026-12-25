@@ -36,6 +36,11 @@ export type HighlightedCode = {
  */
 const languages = {
   /**
+   * c 문법 지연 로딩
+   */
+  c: () => import("@shikijs/langs/c"),
+
+  /**
    * kotlin 문법 지연 로딩
    */
   kotlin: () => import("@shikijs/langs/kotlin"),
@@ -105,6 +110,7 @@ export type HighlightLanguage = keyof typeof languages;
  * 언어 이름·확장자 별칭
  */
 const aliases: Record<string, HighlightLanguage> = {
+  c: "c", h: "c",
   kotlin: "kotlin", kt: "kotlin", kts: "kotlin", java: "java",
   javascript: "javascript", js: "javascript", jsx: "javascript", mjs: "javascript", cjs: "javascript",
   typescript: "typescript", ts: "typescript", tsx: "typescript", mts: "typescript", cts: "typescript",

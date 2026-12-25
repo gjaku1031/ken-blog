@@ -1,5 +1,6 @@
 import { parseFragment, serialize } from 'parse5';
 import postcss from 'postcss';
+import { highlightCode, resolveHighlightLanguage } from '../../src/main/resources/web/shared/code-highlight.ts';
 import { isSlug } from '../../src/main/resources/web/shared/site-path.ts';
 
 /**
@@ -40,6 +41,24 @@ function setAttribute(node, name, value) {
  */
 const textOf = node => node.nodeName === '#text' ? node.value
   : ['script', 'style'].includes(node.nodeName) ? '' : (node.childNodes ?? []).map(textOf).join('');
+
+/**
+ * 글자를 HTML 본문에 그대로 나오게 바꿈
+ */
+const escapeText = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+
+/**
+ * 코드 상자의 code 요소와 언어 이름, 형식이 다르면 null
+ *
+ * 색을 다시 칠하므로 code 안에는 글자만 허용, 색이 필요 없는 출력은 text로 표시
+ */
+function codeBlock(node) {
+  const parts = node.childNodes.filter(child => child.nodeName !== '#text' || child.value.trim());
+  const [code] = parts, language = /(?:^|\s)language-([\w-]+)/.exec(code ? attribute(code, 'class') ?? '' : '')?.[1];
+  if (parts.length !== 1 || code.nodeName !== 'code' || !language) return null;
+  if (language !== 'text' && !resolveHighlightLanguage(language)) return null;
+  return code.childNodes.every(child => child.nodeName === '#text') ? { node, code, language } : null;
+}
 
 /**
  * 선택자 하나를 본문 영역 안으로 제한
@@ -86,10 +105,10 @@ function scopeStyle(css, fail) {
  * 1. 문서 전체 태그 거부, 본문 조각만 허용
  * 2. 외부 파일·claude.ai 전용 기능·중복 id 검사
  * 3. 스타일을 본문에서 떼어 범위 지정
- * 4. 참조한 이미지 이름, 목차 제목, 주석 수집
+ * 4. 참조한 이미지 이름, 목차 제목, 주석, 코드 상자 수집
  */
 export function prepareHtml(source) {
-  const problems = new Set(), images = [], links = [], headings = [], notes = [], styles = [], ids = new Set();
+  const problems = new Set(), images = [], links = [], headings = [], notes = [], codes = [], styles = [], ids = new Set();
 
   /**
    * 같은 이유는 한 번만 기록
@@ -135,6 +154,11 @@ export function prepareHtml(source) {
       }
     }
     if (name === 'a') links.push(node);
+    if (name === 'pre') {
+      const block = codeBlock(node);
+      if (block) codes.push(block);
+      else fail(`코드 상자는 <pre><code class="language-언어">글자</code></pre> 형식만 사용(색이 필요 없으면 language-text): ${textOf(node).trim().split('\n')[0].slice(0, 40)}`);
+    }
     if (name === 'ken-note') {
       for (let parent = node.parentNode; parent; parent = parent.parentNode)
         if (noteBlocked.has(parent.nodeName)) fail(`<${parent.nodeName}> 안에는 주석을 쓸 수 없음`);
@@ -155,7 +179,7 @@ export function prepareHtml(source) {
   visit(tree, false);
   // 주석 번호가 쓰는 id를 원고가 먼저 쓰면 팝업이 다른 요소를 가리킴
   if (notes.length && [...ids].some(id => id.startsWith('annotation-'))) fail('annotation-으로 시작하는 id는 주석이 사용');
-  return { tree, images, links, headings, notes, ids, styles, problems: [...problems], attachmentIds: [...new Set(images.map(item => item.key))] };
+  return { tree, images, links, headings, notes, codes, ids, styles, problems: [...problems], attachmentIds: [...new Set(images.map(item => item.key))] };
 }
 
 /**
@@ -164,11 +188,12 @@ export function prepareHtml(source) {
  * 1. 이미지를 공개 주소·크기로 바꾸고 기존 확대·테마 전환 기능에 연결
  * 2. post:주소 링크를 실제 글 주소로 바꾸고 역링크 대상으로 기록
  * 3. 주석을 번호로 바꾸고 내용을 글 끝 목록으로 이동, Markdown 글과 같은 구조라 기존 팝업이 연결됨
- * 4. id가 없는 제목에 고유 id를 붙이고 목차 항목 구성
+ * 4. 코드 상자에 언어별 색과 복사 버튼 추가, Markdown 글과 같은 구조와 색
+ * 5. id가 없는 제목에 고유 id를 붙이고 목차 항목 구성
  *
  * @throws Error 없는 글을 가리키는 링크가 있을 때
  */
-export function renderHtml({ tree, images, links, headings, notes, ids, styles }, { image, post }) {
+export async function renderHtml({ tree, images, links, headings, notes, codes, ids, styles }, { image, post }) {
   // 이미지를 공개 주소·크기로 바꾸고 기존 확대·테마 전환 기능에 연결
   for (const { node, field, key } of images) {
     const file = image(key);
@@ -204,6 +229,21 @@ export function renderHtml({ tree, images, links, headings, notes, ids, styles }
       + `<span class="ken-annotation-content">${content}</span></li>`;
   });
   const annotations = items.length ? `<section class="ken-annotations"><h2>주석</h2><ol role="list">${items.join('')}</ol></section>` : '';
+  // 코드 상자에 언어별 색과 복사 버튼 추가, Markdown 글과 같은 구조와 색
+  for (const { node, code, language } of codes) {
+    const source = textOf(code), known = resolveHighlightLanguage(language);
+    let content = escapeText(source);
+    if (known) {
+      const { tokens, breaks } = await highlightCode(source, known);
+      content = tokens.map((line, index) => line.map(token =>
+        `<span${token.color ? ` style="color:${token.color}"` : ''}>${escapeText(token.content)}</span>`).join('') + (breaks[index] ?? '')).join('');
+    }
+    setAttribute(node, 'class', `${attribute(node, 'class') ?? ''} ken-code`.trim());
+    setAttribute(node, 'data-language', language);
+    const block = parseFragment(`<code class="language-${language}">${content}</code><button type="button" class="code-copy">복사</button>`);
+    node.childNodes = block.childNodes;
+    for (const child of node.childNodes) child.parentNode = node;
+  }
   // id가 없는 제목에 고유 id를 붙이고 목차 항목 구성
   const toc = headings.map(node => {
     const label = textOf(node).replace(/\s+/g, ' ').trim() || '제목';
