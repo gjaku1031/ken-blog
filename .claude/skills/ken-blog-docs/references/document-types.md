@@ -157,9 +157,22 @@
 | 색 블록 `<div class="tint">` | 까닭이 이어져 목록으로 끊으면 뜻이 흐려지는 말. 두세 문장 | 평서체 |
 | ⚠️ 콜아웃 `<div class="callout">` | 실제로 잘못 알기 쉬운 점만(D-101) | 평서체 |
 | 주석 `<ken-note>` | 없어도 읽히는 부연 설명. 본문에 없는 용어의 뜻이면 `name="용어"`(D-098, D-114) | 평서체 |
+| ⚙️ 암기 주석 `<ken-note name="⚙️ 암기">` | 꼭 외울 것에만, 한 절에 하나쯤(D-120). 굵은 글씨로 떠올릴 질문이나 한마디를 먼저 적고, 답은 줄마다 `<i style="display:block; font-style:normal">`로 나눔 | 명사형이나 평서체 |
 | 표 | 비교, 값과 뜻의 짝 | 명사형 |
 | 코드 | 언어를 항상 적음(D-103) | |
 | 접기 `<details>` | 코드를 실행해 확인하는 부분(D-119). 제목은 "주소로 구역 확인하기"처럼 무엇을 확인하는지 적음 | 본문과 같음 |
+
+- 암기 주석의 모양: 원고의 스타일과 스크립트에 아래를 넣으면 `[⚙️ 암기]` 대신 ⚙️만 보이고, 누르면 글 끝으로 가지 않고 그 자리에 설명이 뜸
+
+```css
+sup > a[aria-label^="주석 ⚙️"] { display:inline-block; padding:0 4px; font-size:0; text-decoration:none; }
+sup > a[aria-label^="주석 ⚙️"]::before { content:"⚙️"; font-size:17px; line-height:1.3; }
+```
+
+```js
+for (const mark of document.querySelectorAll('sup > a[aria-label^="주석 ⚙️"]'))
+  mark.addEventListener('click', event => { event.preventDefault(); mark.focus({ preventScroll: true }); });
+```
 
 - 독자: 그 주제를 전혀 모르는 사람. 새 용어는 왜 필요한지 → 무엇인지 → 어디에 쓰이는지 순서로 적고, 이름만 늘어놓는 용어는 주석으로 옮기거나 뺌(D-117)
 - 쓰임: 화면에 띄워 놓고 말로 설명함. 작은 제목 하나에 한 번에 설명할 만큼만 담고, "왜?"라고 물을 곳에는 답이나 예를 바로 아래에 두고, 뒤에서 설명할 용어로 앞의 용어를 정의하지 않음(D-118)
