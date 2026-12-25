@@ -1,0 +1,1518 @@
+---
+title: 운영체제 개요
+summary: 컴퓨터의 원리부터 인터럽트, 저장장치, 멀티태스킹, 이중 모드, 보호, 가상화까지 운영체제의 기본 개념을 정리했다.
+date: 2026-12-26
+status: published
+series: operating-system
+order: 1
+tags: [운영체제]
+---
+<style>
+/* 색의 뜻: 회색은 사용자 프로그램, 갈색은 커널, 옅은 회색은 하드웨어. 글 전체에서 같게 쓰고 테두리는 한 색만 씀
+   색은 Radix Colors의 sand와 bronze, 테두리 그림은 DoodleCSS(MIT, (c) 2021 Chris McCormick) */
+.box { --paper:#f9f9f8; --text:#21201c; --line:#3c3c3c; --user:#cfceca; --os:#c2a499; --hw:#e9e8e6; --box-line:url(data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22120.1%22%20height=%2261.3%22%20viewBox=%220%200%20112.6%2057.5%22%3E%3Cpath%20fill=%22none%22%20stroke=%22%233c3c3c%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20stroke-width=%223%22%20d=%22M15.5%202h16.7c5%20.2%2012.7%201%2019.1.7%204.3.5%208.6-.3%2013%20.3%206.1%200%2012.3-1%2018.4-.7%205.9.4%2010.1.5%2017.6.4%207.4-.5%2010.7%200%2010.2%207.3q-.3%209-.1%2016c0%208.7%201.3%2025-.6%2027.6-3%203.8-10%201-14.3%201.2-4-.2-9.6%201-13.5%200-5-.7-8.3.7-13.2.3-5%200-9.7-.8-14.5.3a64%2064%200%200%201-19.2-.5c-5.9-.9-10%200-15.9-.1-4.7%200-15%201.8-16.6%200S2.2%2043%202.2%2039.1c-.4-9.2-.5-15.6.1-24.8.1-1.6-1.1-8.4%200-10.2C4.7.5%2011.6%202.5%2015.5%202%22/%3E%3C/svg%3E); --frame-line:url(data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22263.1%22%20height=%22140.1%22%20viewBox=%220%200%20246.7%20131.3%22%3E%3Cg%20fill=%22none%22%20stroke=%22%233c3c3c%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20stroke-width=%223%22%3E%3Cpath%20d=%22M2.1%2021.6c-.2%2012.5%202%2025%20.9%2037.4q-.5%2012.3.1%2024.4c0%2012.7-.7%2024.4.1%2037.1%203.3%205.8%2010.1%207.6%2016%208.2%204.6%200%209.1-.7%2013.7%200%206.8.8%2014%201.4%2020.8.7%208.3-.5%2013.7-.1%2022%200l7.2-.5%22/%3E%3Cpath%20d=%22M82.1%20129c14.3-.7%2028.6-.3%2043-.4%2014-.8%2028.2%201%2042.2-.6%2013.3-1%2026.7.2%2040.1-.5%207.2-.7%2014.4.2%2021.6-.4%206.8-.5%2011.8-.2%2013.2-6q.3-7.3%201.2-14.5m0-.2q.5-10.5%201.4-21c.7-10.6-.4-21.2-.7-31.8q-1.1-20.2-1-40.6c1.7-7.4-4.3-12.8-11.5-11l-24.5%201.5c-6%20.9-12-.1-18%20.3-6.5-.4-13.1-1.6-19.6%200-10.7.5-21.3-1-32-.5-8.6.1-17.1%201-25.7%200h-5m-.2.1c-8.3-.1-16.6%200-24.9-1.3-11.5-.8-23%201.4-34.6%201.4q-12.2.3-24.4-.5c-6-.3-12-1.2-18-1.1-3.8%201.8-3%206.9-3%2010.4q0%204.5.4%208.8%22/%3E%3C/g%3E%3C/svg%3E); --ring-line:url(data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%2239.9%22%20height=%2239.9%22%20viewBox=%220%200%2039.9%2039.9%22%3E%3Cpath%20fill=%22none%22%20stroke=%22%233c3c3c%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20stroke-width=%223%22%20d=%22M12.2%201.8c-2%20.7-6.4%202.9-7.4%204.9-2.4%204-2.4%207.4-2.8%2012.8%200%204.7%200%208.2%202.7%2012.1%203.1%204.6%208.8%206.6%2014.1%206.8a19%2019%200%200%200%2012.3-2.6c2.1-1.3%204.2-3.1%205-5.7%201.2-3.7%201.4-5.7%201.8-9.6a23%2023%200%200%200-3.1-12%2020%2020%200%200%200-6.5-5.3c-3.1-1.6-7-1.2-10.4-1.4-2.9-.3-7.4-.2-9.8%201.9%22/%3E%3C/svg%3E); }
+:root[data-theme="dark"] .box { --paper:#191918; --text:#eeeeec; --line:#b5b3ad; --user:#494844; --os:#6f5f58; --hw:#2a2a28; --box-line:url(data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22120.1%22%20height=%2261.3%22%20viewBox=%220%200%20112.6%2057.5%22%3E%3Cpath%20fill=%22none%22%20stroke=%22%23b5b3ad%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20stroke-width=%223%22%20d=%22M15.5%202h16.7c5%20.2%2012.7%201%2019.1.7%204.3.5%208.6-.3%2013%20.3%206.1%200%2012.3-1%2018.4-.7%205.9.4%2010.1.5%2017.6.4%207.4-.5%2010.7%200%2010.2%207.3q-.3%209-.1%2016c0%208.7%201.3%2025-.6%2027.6-3%203.8-10%201-14.3%201.2-4-.2-9.6%201-13.5%200-5-.7-8.3.7-13.2.3-5%200-9.7-.8-14.5.3a64%2064%200%200%201-19.2-.5c-5.9-.9-10%200-15.9-.1-4.7%200-15%201.8-16.6%200S2.2%2043%202.2%2039.1c-.4-9.2-.5-15.6.1-24.8.1-1.6-1.1-8.4%200-10.2C4.7.5%2011.6%202.5%2015.5%202%22/%3E%3C/svg%3E); --frame-line:url(data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22263.1%22%20height=%22140.1%22%20viewBox=%220%200%20246.7%20131.3%22%3E%3Cg%20fill=%22none%22%20stroke=%22%23b5b3ad%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20stroke-width=%223%22%3E%3Cpath%20d=%22M2.1%2021.6c-.2%2012.5%202%2025%20.9%2037.4q-.5%2012.3.1%2024.4c0%2012.7-.7%2024.4.1%2037.1%203.3%205.8%2010.1%207.6%2016%208.2%204.6%200%209.1-.7%2013.7%200%206.8.8%2014%201.4%2020.8.7%208.3-.5%2013.7-.1%2022%200l7.2-.5%22/%3E%3Cpath%20d=%22M82.1%20129c14.3-.7%2028.6-.3%2043-.4%2014-.8%2028.2%201%2042.2-.6%2013.3-1%2026.7.2%2040.1-.5%207.2-.7%2014.4.2%2021.6-.4%206.8-.5%2011.8-.2%2013.2-6q.3-7.3%201.2-14.5m0-.2q.5-10.5%201.4-21c.7-10.6-.4-21.2-.7-31.8q-1.1-20.2-1-40.6c1.7-7.4-4.3-12.8-11.5-11l-24.5%201.5c-6%20.9-12-.1-18%20.3-6.5-.4-13.1-1.6-19.6%200-10.7.5-21.3-1-32-.5-8.6.1-17.1%201-25.7%200h-5m-.2.1c-8.3-.1-16.6%200-24.9-1.3-11.5-.8-23%201.4-34.6%201.4q-12.2.3-24.4-.5c-6-.3-12-1.2-18-1.1-3.8%201.8-3%206.9-3%2010.4q0%204.5.4%208.8%22/%3E%3C/g%3E%3C/svg%3E); --ring-line:url(data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%2239.9%22%20height=%2239.9%22%20viewBox=%220%200%2039.9%2039.9%22%3E%3Cpath%20fill=%22none%22%20stroke=%22%23b5b3ad%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20stroke-width=%223%22%20d=%22M12.2%201.8c-2%20.7-6.4%202.9-7.4%204.9-2.4%204-2.4%207.4-2.8%2012.8%200%204.7%200%208.2%202.7%2012.1%203.1%204.6%208.8%206.6%2014.1%206.8a19%2019%200%200%200%2012.3-2.6c2.1-1.3%204.2-3.1%205-5.7%201.2-3.7%201.4-5.7%201.8-9.6a23%2023%200%200%200-3.1-12%2020%2020%200%200%200-6.5-5.3c-3.1-1.6-7-1.2-10.4-1.4-2.9-.3-7.4-.2-9.8%201.9%22/%3E%3C/svg%3E); }
+.box { --text2:color-mix(in srgb, var(--text) 76%, var(--paper)); --muted:color-mix(in srgb, var(--text) 68%, var(--paper)); --faint:color-mix(in srgb, var(--line) 45%, var(--paper)); --c:var(--paper); }
+.user { --c:var(--user); } .os { --c:var(--os); } .hw { --c:var(--hw); } .none { --c:var(--paper); }
+
+/* 정의: 절 첫머리의 세로 막대 인용 블록 */
+.def { margin:16px 0 22px; padding:2px 0 2px 18px; border-left:3px solid var(--text); border-radius:0; background:none; color:var(--text); font-size:17px; line-height:1.75; }
+.def p { margin:0; } .def p + p { margin-top:8px; }
+/* 절 안의 작은 제목과 들여쓴 목록, :where로 우선순위를 낮춰 그림과 퀴즈의 목록은 건드리지 않음 */
+h4 { margin:32px 0 6px; font-size:19px; line-height:1.5; }
+:is(ul,ol):where(:not([class],[id])) { margin:12px 0 18px; padding-left:26px; } h4 + :is(ul,ol) { margin-top:0; }
+li > :is(ul,ol):where(:not([class],[id])) { margin:0; padding-left:24px; }
+:is(ul,ol):where(:not([class],[id])) > li { margin:5px 0; } :is(ul,ol):where(:not([class],[id])) > li::marker { color:var(--muted); }
+/* 색 블록: 목록으로 끊으면 까닭이 이어지지 않는 문장만 넣음 */
+.tint { margin:18px 0; padding:14px 18px; border-radius:8px; background:color-mix(in srgb, #c2a499 26%, var(--card)); font-size:16px; line-height:1.75; }
+.tint code { background:color-mix(in srgb, var(--text) 8%, transparent)!important; color:inherit!important; }
+/* 주의할 점: 이모지는 여기서 붙이므로 본문에 쓰지 않음 */
+.callout { position:relative; margin:20px 0; padding:14px 18px 14px 52px; border-radius:8px; background:color-mix(in srgb, #e0a100 16%, var(--card)); font-size:16px; line-height:1.75; }
+.callout::before { content:"⚠️"; position:absolute; left:18px; font-size:19px; line-height:1.5; }
+.callout strong { display:block; }
+/* 그림과 눌러 보는 상자의 공통 틀 */
+figure { margin:26px 0; }
+.box { padding:18px; color:var(--text); }
+/* 손그림 테두리: 두께를 border-image-width로만 주어 배치는 밀리지 않음, 채움은 선 안쪽까지만 칠함 */
+.box, .cell, .bus, .track, .ctrl button, #boot .place, #cpu dl div, #cpu li { border:2px solid transparent; border-image:var(--box-line) 10 / 9px stretch; background:linear-gradient(var(--fill, var(--c)), var(--fill, var(--c))) center / calc(100% - 6px) calc(100% - 6px) no-repeat; }
+.box { --fill:var(--paper); border-image:var(--frame-line) 10 / 12px stretch; } .box > * { --fill:initial; }
+/* 짧은 말에만 손글씨를 씀 */
+.box :is(.box-title,.name,.cell,.place,.bus,.edge,.hop,.lane,.track i,.time > span,.key,.ctrl button,label,text), #trip button, .dots button { font-family:LeeSeoyun,var(--font-sans),sans-serif; font-weight:400; }
+.box :is(.cell,.place) :is(b,small,code) { color:inherit; font-family:inherit; font-weight:400; }
+.box a { color:var(--text); } .box code { background:color-mix(in srgb, var(--text) 9%, transparent)!important; color:inherit!important; }
+.box > * { min-width:0; }
+.box-title { margin:0 0 14px; font-size:23px; line-height:1.4; }
+.box-title b { margin-right:4px; color:var(--muted); font-weight:400; }
+.box-title span { display:block; color:var(--muted); font-family:var(--font-sans),sans-serif; font-size:14px; line-height:1.6; }
+.say { min-height:1.7em; margin:14px 0 0; font-size:15px; line-height:1.7; }
+figcaption { margin-top:8px; color:var(--muted); text-align:left; line-height:1.6; }
+.callout code { background:var(--card)!important; }
+
+/* 칸 하나: 뜻에 맞는 색으로 채움, .line은 채우지 않은 같은 종류 */
+.cell { padding:10px 8px; color:var(--text); font-size:19px; line-height:1.25; text-align:center; }
+.cell small { display:block; font-size:17px; } .cell code { font-size:17px; }
+.row { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:8px; }
+.stack { display:grid; gap:8px; }
+#parts .row { align-items:stretch; } #parts .row .cell { display:grid; align-content:center; } .cell.line { --fill:var(--paper); } .cell.line > * { --fill:initial; } #parts .line .row { margin-top:8px; }
+#cores .cell .cell { margin-top:6px; }
+#layout { grid-template-columns:repeat(2,minmax(0,1fr)); } #layout > div { display:grid; grid-template-rows:auto 1fr; } #layout .stack { gap:4px; grid-template-rows:repeat(5,minmax(46px,auto)); } #layout .cell { display:grid; align-content:center; } #layout .free { grid-row:span 3; }
+.pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px; }
+.pair h4, .pair .name { margin:0 0 10px; font-size:20px; line-height:1.4; }
+.bus { height:30px; font-size:17px; line-height:26px; text-align:center; }
+.edge { display:flex; align-items:center; gap:10px; color:var(--text2); font-size:17px; line-height:1.3; }
+.edge::before, .edge::after { content:""; flex:1; border-top:2px dashed var(--faint); }
+
+.hop { display:grid; grid-template-columns:minmax(0,4fr) minmax(0,1fr); margin:0; color:var(--text2); font-size:17px; line-height:1.3; text-align:center; } .hop code { font-family:inherit; font-size:inherit; white-space:nowrap; }
+
+.hop:has(> :only-child) { grid-template-columns:1fr; }
+.pair.split { gap:48px; } .pair.split .net { max-width:380px; font-size:18px; } .pair.split > :last-child { position:relative; } .pair.split > :last-child::before { content:""; position:absolute; inset:0 auto 0 -25px; border-left:2px dashed var(--line); } @media (max-width:600px) { .pair.split { gap:36px; } .pair.split .net { font-size:20px; } .pair.split > :last-child::before { inset:-19px 0 auto; border:0; border-top:2px dashed var(--line); } }
+
+/* 암기 주석: 대괄호와 이름을 숨기고 톱니바퀴만 보임 */
+sup > a[aria-label^="주석 ⚙️"] { display:inline-block; padding:0 4px; font-size:0; text-decoration:none; } sup > a[aria-label^="주석 ⚙️"]::before { content:"⚙️"; font-size:17px; line-height:1.3; }
+
+/* 버튼 */
+.ctrl { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+.ctrl button { min-height:44px; padding:8px 15px; color:var(--text); font-size:19px; line-height:1.25; cursor:pointer; }
+.ctrl button:hover { --fill:var(--hw); }
+.ctrl button[aria-pressed="true"], .ctrl .go { --fill:var(--text); color:var(--paper); }
+.ctrl button:disabled { opacity:.45; cursor:default; }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline:3px solid var(--text); outline-offset:2px; }
+
+/* 시간 막대 */
+.time { display:grid; grid-template-columns:62px minmax(0,1fr); gap:8px 10px; align-items:center; }
+.time > span { font-size:19px; line-height:1.25; }
+.track { display:flex; height:44px; padding:2px 3px; overflow:hidden; }
+.track i { flex:1 1 0; min-width:0; overflow:hidden; color:var(--text); font-size:19px; font-style:normal; line-height:36px; text-align:center; white-space:nowrap; background:var(--c); }
+.track i.none { background:none; color:var(--muted); }
+.track i.wait { background:repeating-linear-gradient(135deg, transparent 0 5px, var(--faint) 5px 7px); }
+.key { display:flex; flex-wrap:wrap; gap:4px 16px; margin:12px 0 0; color:var(--text2); font-size:17px; }
+.key span::before { content:""; display:inline-block; width:12px; height:12px; margin-right:6px; border:1px solid var(--faint); border-radius:3px; vertical-align:-1px; background:var(--c); }
+.key .wait::before { background:repeating-linear-gradient(135deg, transparent 0 3px, var(--faint) 3px 5px); }
+
+/* 전체 지도 */
+#trip { position:relative; height:276px; }
+#trip .lane { position:absolute; left:0; right:0; height:33.333%; padding:7px 10px; background:var(--c); font-size:17px; line-height:1.3; text-align:right; }
+#trip .lane:nth-of-type(1) { top:0; border-radius:8px 8px 0 0; }
+#trip .lane:nth-of-type(2) { top:33.333%; text-align:left; }
+#trip .lane:nth-of-type(3) { top:66.666%; border-radius:0 0 8px 8px; }
+#trip .lane + .lane { display:grid; align-content:end; }
+#trip svg { position:absolute; inset:0; width:100%; height:100%; }
+#trip path { fill:none; stroke:var(--line); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+#trip path + path { stroke-width:2; stroke-dasharray:5 5; }
+#trip button { position:absolute; margin:-17px 0 0 -17px; }
+#trip button, .dots button { width:34px; height:34px; padding:0; border:2px solid transparent; border-image:var(--ring-line) 16 / 16px stretch; border-radius:50%; background:var(--paper); color:var(--text); font-size:19px; line-height:1; cursor:pointer; }
+.dots button { position:relative; }
+#trip button::after, .dots button::after { content:""; position:absolute; inset:-7px -3px; }
+#trip button[aria-pressed="true"], .quiz .dots button[aria-current] { background:var(--text); color:var(--paper); transform:scale(1.18); }
+/* 단계 설명: 줄 전체를 눌러 고르고, 번호는 키보드로도 누를 수 있는 버튼 */
+.steps { margin:16px 0 0; padding:0; list-style:none; font-size:15px; line-height:1.65; }
+.steps li { cursor:pointer; display:grid; grid-template-columns:24px minmax(0,1fr); gap:0 6px; padding:8px 10px; border-radius:7px; }
+.steps li > button { align-self:start; padding:0; border:0; background:none; color:inherit; font:inherit; font-weight:700; text-align:left; cursor:pointer; }
+@media (hover:hover) { .steps li:hover { background:color-mix(in srgb, var(--hw) 55%, var(--paper)); } }
+.steps li.on { background:var(--hw); }
+
+/* 부팅 */
+#boot .place { display:grid; grid-template-rows:auto 1fr; gap:8px; padding:10px 5px 5px; font-size:19px; line-height:1.25; text-align:center; }
+#boot .place.on { border-image-width:15px; }
+#boot .place .cell { display:grid; align-content:center; min-height:64px; padding-inline:2px; }
+#boot .empty { opacity:.6; }
+
+/* 명령어 실행 */
+#cpu { align-items:start; }
+#cpu dl, #cpu ol { display:grid; gap:5px; margin:0; padding:0; list-style:none; }
+#cpu dl div, #cpu li { display:flex; justify-content:space-between; gap:8px; padding:7px 12px; font-size:15px; line-height:1.5; }
+#cpu dt, #cpu li span { color:var(--muted); }
+#cpu dd { margin:0; } #cpu dd, #cpu li b { font-family:var(--font-mono),monospace; font-weight:600; }
+#cpu dl .on, #cpu li.on { --fill:var(--user); }
+
+/* 저장장치 계층 */
+.tower { display:grid; gap:5px; }
+.tower div { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:12px; align-items:center; font-size:14px; line-height:1.4; }
+.tower div > :first-child { justify-self:center; width:var(--w); padding-inline:2px; }
+.tower .edge { display:flex; margin:3px 0; font-size:17px; }
+.tower em { color:var(--text2); font-style:normal; } .tower em b { display:block; color:var(--text); font-size:16px; }
+
+/* 이중 모드 */
+#mode-flow { display:grid; gap:6px; margin:0; padding:0; list-style:none; }
+#mode-flow li { display:grid; grid-template-columns:44px minmax(0,1fr); gap:10px; align-items:center; margin:0; text-align:left; }
+#mode-flow li > b { font:700 24px/1 var(--font-mono),monospace; text-align:center; }
+
+/* 퀴즈: 보기 한 줄이 버튼 하나, 누른 보기에는 색과 함께 글자로도 결과를 적음 */
+.quiz { margin:18px 0 26px; scroll-margin-top:calc(var(--head, 0px) + 12px); }
+.quiz ol { margin:0; padding:0; list-style:none; } .quiz li { margin:0; }
+.quiz > ol { counter-reset:quiz; } .quiz > ol > li { counter-increment:quiz; } .quiz > ol > li + li { margin-top:22px; }
+.quiz > ol > li > p { display:grid; grid-template-columns:32px minmax(0,1fr); margin:0 0 8px; font-weight:700; line-height:1.65; } .quiz > ol > li > p::before { content:counter(quiz) "."; }
+.quiz ol ol { counter-reset:option; } .quiz ol ol li { counter-increment:option; }
+.quiz ol ol button { display:flex; gap:10px; width:100%; min-height:44px; align-items:center; padding:8px 10px; border:0; border-radius:7px; background:none; color:var(--text); font:inherit; font-size:16px; line-height:1.5; text-align:left; cursor:pointer; }
+.quiz ol ol button::before { content:counter(option) ")"; flex:none; align-self:start; } .quiz ol ol button b { flex:none; margin-left:auto; font-size:15px; }
+@media (hover:hover) { .quiz ol ol button:hover { background:color-mix(in srgb, var(--hw) 55%, var(--paper)); } }
+.quiz ol ol button.right { background:var(--os); } .quiz ol ol button.wrong { background:var(--hw); }
+.quiz details { margin:8px 0 0; padding:0 10px; border:0; background:none; font-size:15px; } .quiz details p { margin:6px 0 0; }
+/* 카드: 모든 문제를 한 자리에 겹쳐 두고 하나만 보임, 가장 긴 문제에 높이가 맞아 아래 번호가 움직이지 않음 */
+.quiz.card > ol { display:grid; grid-template-columns:minmax(0,1fr); } .quiz.card > ol > li { grid-area:1 / 1; margin:0; } .quiz.card > ol > li:not(.now) { visibility:hidden; } .quiz.card > ol > li:not(.now) details p { display:none; }
+.quiz .dots { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:16px; padding-top:18px; border-top:2px dashed var(--faint); }
+.quiz .ctrl { flex-wrap:nowrap; align-items:center; justify-content:space-between; } .quiz .ctrl button { flex:none; } .quiz .ctrl p { margin:0; font-size:15px; line-height:1.4; text-align:center; }
+.quiz .dots .right { background:var(--os); } .quiz .dots .wrong { background:var(--user); }
+
+input[type="range"] { width:100%; height:44px; margin:0; accent-color:var(--text); }
+.big { display:block; font-size:26px; line-height:1.3; font-variant-numeric:tabular-nums; }
+.net { display:block; width:100%; max-width:320px; height:auto; margin:auto; font-size:20px; }
+.net path { fill:none; stroke:var(--line); stroke-width:2.4; stroke-linecap:round; } .net circle, .net rect { fill:var(--c); stroke:var(--line); stroke-width:2.4; } .net .data { stroke-width:4.5; } .net .sign { stroke-dasharray:5 5; } .net text { fill:var(--text); text-anchor:middle; }
+td code { overflow-wrap:normal; white-space:nowrap; }
+/* 휴대폰에서는 아래 설명을 눌러도 바뀌는 그림이 보이게 위에 붙여 둠 */
+@media (max-width:600px) and (min-height:600px) {
+  #trip, #boot { position:sticky; top:var(--head, 0px); z-index:1; box-shadow:0 0 0 6px var(--paper); background:var(--paper); }
+}
+@media (max-width:600px) {
+  .box { padding:14px 12px; }
+  .pair { grid-template-columns:minmax(0,1fr); }
+  #cpu { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .cell, #boot .place, .track i { font-size:15.2px; } .cell { padding-inline:4px; } .cell small, .cell code { font-size:14.4px; } #boot .place .cell { padding-inline:0; }
+  .say { min-height:5.1em; }
+  .big { font-size:21px; }
+}
+</style>
+
+<h2>학습 목표</h2>
+<ul>
+  <li>메모리에 저장된 프로그램을 CPU가 실행하는 과정을 설명할 수 있음</li>
+  <li>운영체제가 맡는 두 가지 역할을 말할 수 있음</li>
+  <li>인터럽트와 트랩을 구분하고, DMA가 왜 필요한지 설명할 수 있음</li>
+  <li>멀티프로그래밍과 멀티태스킹, 동시성과 병렬성의 차이를 말할 수 있음</li>
+  <li>이중 모드와 타이머가 필요한 이유를 설명할 수 있음</li>
+  <li><code>read()</code> 한 번이 처리되는 동안 커널과 하드웨어가 하는 일을 순서대로 말할 수 있음</li>
+  <li>보호와 보안의 차이를 설명할 수 있음</li>
+  <li>가상 머신이 일반 시스템과 어떻게 다른지 말할 수 있음</li>
+</ul>
+
+<h2>TL;DR</h2>
+<ul>
+  <li>프로그램은 데이터와 함께 메모리에 저장되고, CPU가 명령어를 하나씩 꺼내 실행함</li>
+  <li>운영체제는 하드웨어를 관리하고, 여러 프로그램이 CPU와 메모리를 나눠 쓰게 함</li>
+  <li>커널은 메모리에 있다가 시스템 콜이나 인터럽트가 생길 때 실행됨</li>
+  <li>한 프로그램이 디스크를 기다리는 동안 다른 프로그램을 실행해 CPU를 놀리지 않음</li>
+  <li>프로그램은 하드웨어를 직접 다룰 수 없어서 시스템 콜로 커널에 요청함</li>
+  <li>가상화를 쓰면 컴퓨터 한 대에서 운영체제를 여러 개 돌릴 수 있음</li>
+</ul>
+
+<h2>1. 컴퓨터의 원리</h2>
+<div class="tint">컴퓨터는 0과 1만 다룬다. 파일의 내용도, 그 파일을 읽는 프로그램도 메모리 안에서는 똑같이 0과 1이다.</div>
+
+<h3>(1) 정보와 bit</h3>
+<blockquote class="def">
+  <p><b>컴퓨터</b>는 정보를 처리하는 기계</p>
+  <p><b>bit</b>(binary digit)는 0 또는 1로 나타내는 정보의 가장 작은 단위</p>
+</blockquote>
+
+<h4>정보의 양</h4>
+<ul>
+  <li>계산기와 컴퓨터의 차이
+    <ul>
+      <li>계산기: 숫자로 정해진 연산만 함</li>
+      <li>컴퓨터: 숫자뿐 아니라 글자, 그림, 소리까지 정보로 바꿔 처리함</li>
+    </ul>
+  </li>
+  <li>정보의 양은 얼마나 뜻밖의 일인지로 정함
+    <ul>
+      <li>"해가 동쪽에서 떴다": 누구나 아는 일이라 새로 알려 주는 것이 없음</li>
+      <li>"복권에 당첨됐다": 드문 일이라 알려 주는 것이 많음</li>
+    </ul>
+  </li>
+  <li>섀넌의 정보량: I(x) = −log₂P(x)<ken-note>클로드 섀넌이 1948년에 낸 통신 이론 논문에 나온다. 로그의 밑을 2로 잡아서 단위가 bit다.</ken-note>
+    <ul>
+      <li>I(x): x가 일어났을 때 얻는 정보량. 단위는 bit</li>
+      <li>P(x): x가 일어날 확률</li>
+      <li>log₂: 2를 몇 번 곱해야 그 수가 되는지 나타내는 값<ken-note>log₂8은 3이다. 2를 세 번 곱하면 8이 되기 때문이다. 확률은 1보다 클 수 없어서 log₂P(x)는 0이나 음수가 되고, 앞에 −를 붙여 정보량을 0 이상으로 만든다.</ken-note></li>
+    </ul>
+  </li>
+  <li>계산해 보기
+    <ul>
+      <li>동전 앞면: 확률이 1/2이라 1 bit</li>
+      <li>주사위에서 3: 확률이 1/6이라 log₂6, 약 2.585 bit</li>
+      <li>정보량의 bit는 크기를 재는 단위라 소수도 나옴. 주사위 결과 하나를 저장하려면 3 bit가 필요함</li>
+    </ul>
+  </li>
+</ul>
+
+<h4>0과 1로 나타내기</h4>
+<ul>
+  <li>0과 1만 쓰는 이유
+    <ul>
+      <li>회로는 전압이 높은지 낮은지로 두 상태를 나타냄<ken-note>회로에서는 이를테면 높은 전압을 1, 낮은 전압을 0으로 삼는다. 실제 전압은 회로마다 다르다.</ken-note></li>
+      <li>상태가 둘뿐이라 전압이 조금 흔들려도 헷갈리지 않음</li>
+    </ul>
+  </li>
+  <li>n bit로는 2ⁿ가지를 나타냄
+    <ul>
+      <li>bit가 하나 늘 때마다 나타낼 수 있는 경우가 두 배가 됨</li>
+      <li>예: 8 bit는 2⁸ = 256가지</li>
+    </ul>
+  </li>
+  <li>글자도 번호를 붙이면 0과 1이 됨
+    <ul>
+      <li>예: 영어 대문자 A는 65번, 8 bit로 쓰면 01000001<ken-note>글자마다 번호를 정해 둔 약속을 문자 인코딩이라고 한다. A를 65번으로 정한 것은 ASCII이고, 한글까지 담은 유니코드도 A는 같은 번호를 쓴다.</ken-note></li>
+    </ul>
+  </li>
+</ul>
+
+<h3>(2) 논리 회로</h3>
+<blockquote class="def">
+  <p><b>논리 게이트</b>는 0과 1을 받아 정해진 규칙대로 0이나 1을 내보내는 부품</p>
+</blockquote>
+
+<h4>bit를 바꾸는 부품</h4>
+<ul>
+  <li>정보를 처리한다는 말은 bit의 상태를 바꾼다는 뜻</li>
+  <li>그 일을 하는 부품이 게이트
+    <ul>
+      <li><b>트랜지스터</b>: 전기로 켜고 끄는 아주 작은 스위치</li>
+      <li>트랜지스터 몇 개를 이으면 게이트 하나가 됨</li>
+    </ul>
+  </li>
+</ul>
+<table>
+  <thead><tr><th>게이트</th><th>1을 내보내는 때</th></tr></thead>
+  <tbody>
+    <tr><td>NOT</td><td>입력이 0일 때</td></tr>
+    <tr><td>AND</td><td>두 입력이 모두 1일 때</td></tr>
+    <tr><td>OR</td><td>두 입력 가운데 하나라도 1일 때</td></tr>
+    <tr><td>NAND</td><td>AND와 반대. 두 입력 가운데 하나라도 0일 때</td></tr>
+  </tbody>
+</table>
+
+<h4>게이트로 만들 수 있는 것</h4>
+<ul>
+  <li>0과 1로 하는 계산을 <b>부울 대수</b>(Boolean algebra)라고 함
+    <ul>
+      <li>NOT, AND, OR 세 가지면 어떤 논리 회로든 만들 수 있음</li>
+    </ul>
+  </li>
+  <li>NAND 한 가지만으로도 충분함
+    <ul>
+      <li>NOT, AND, OR을 모두 NAND로 만들 수 있기 때문</li>
+    </ul>
+  </li>
+</ul>
+<table>
+  <thead><tr><th>만들 것</th><th>NAND로 만드는 방법</th></tr></thead>
+  <tbody>
+    <tr><td>NOT A</td><td>A NAND A</td></tr>
+    <tr><td>A AND B</td><td>(A NAND B) NAND (A NAND B)</td></tr>
+    <tr><td>A OR B</td><td>(A NAND A) NAND (B NAND B)</td></tr>
+  </tbody>
+</table>
+
+<h4>계산하는 회로</h4>
+<ul>
+  <li>쉬운 계산을 쌓아 어려운 계산을 만듦</li>
+</ul>
+<ol>
+  <li><b>덧셈</b>: 게이트를 이어 만든 가산기가 맡음
+    <ul>
+      <li>반가산기: 한 자리 수 둘을 더해 합과 올림을 냄</li>
+      <li>전가산기: 아랫자리에서 올라온 수까지 함께 더함. 자릿수만큼 이으면 긴 수도 더할 수 있음</li>
+    </ul>
+  </li>
+  <li><b>뺄셈</b>: 음수를 더하는 것으로 바꿈
+    <ul>
+      <li>예: 5 − 3 = 5 + (−3)</li>
+      <li>음수는 2의 보수로 나타냄<ken-note>모든 bit를 뒤집고 1을 더하면 음수가 된다. 8 bit에서 3은 00000011이고 −3은 11111101이다.</ken-note></li>
+    </ul>
+  </li>
+  <li><b>곱셈과 나눗셈</b>: 덧셈과 뺄셈을 되풀이하거나 전용 회로로 처리함
+    <ul>
+      <li>예: 3 × 4는 3을 네 번 더한 값</li>
+    </ul>
+  </li>
+  <li><b>소수</b>: 숫자와 소수점의 위치를 나눠 저장함
+    <ul>
+      <li>이 방식을 부동소수점이라고 부름<ken-note>수를 유효 숫자와 지수로 나눠 저장하는 방식이다. 0.1처럼 이진수로 딱 떨어지지 않는 수는 가장 가까운 값으로 저장된다.</ken-note></li>
+      <li>GPU는 이런 계산을 한꺼번에 많이 하는 데 강함</li>
+    </ul>
+  </li>
+  <li><b>조건문과 반복문</b>: 조건에 따라 다음에 실행할 명령어의 위치를 바꿈</li>
+  <li><b>삼각함수와 미적분</b>: 단순한 계산을 되풀이해 원하는 만큼 가까운 값을 구함</li>
+</ol>
+
+<h4>값을 기억하고 옮기는 회로</h4>
+<ul>
+  <li>게이트를 한 방향으로만 이으면 값을 기억하지 못함
+    <ul>
+      <li>입력이 바뀌면 출력도 바로 바뀜</li>
+      <li>출력을 다시 입력으로 되돌려 이으면 기억할 수 있음</li>
+    </ul>
+  </li>
+  <li><b>플립플롭</b>(flip-flop): 0이나 1 하나를 기억하는 회로<ken-note>0과 1 두 상태 사이를 오간다고 해서 붙은 이름이다.</ken-note>
+    <ul>
+      <li>새 값을 넣으라는 신호가 올 때까지 값을 그대로 지킴</li>
+      <li>64개를 나란히 놓으면 CPU가 계산할 값을 담아 두는 64 bit 레지스터가 됨</li>
+    </ul>
+  </li>
+  <li><b>버스</b>(bus): 회로 사이에서 값을 옮기는 전선 묶음</li>
+</ul>
+
+<h4>회로를 칩 하나에 모으기</h4>
+<ul>
+  <li><b>집적 회로</b>(IC): 많은 회로를 칩 하나에 모은 것<ken-note>담은 양에 따라 LSI, VLSI, ULSI라고도 부른다. 차례로 large, very large, ultra large-scale integration의 줄임말이다.</ken-note>
+    <ul>
+      <li>갈수록 더 많이 담게 됨<ken-note name="무어의 법칙">칩의 트랜지스터 수가 18개월마다 두 배가 된다는 예측이다. 주기를 2년으로 말하기도 한다.</ken-note></li>
+    </ul>
+  </li>
+  <li><b>SoC</b>(system on chip): CPU, GPU 같은 여러 부품을 칩 하나에 담은 것
+    <ul>
+      <li>예: 휴대폰의 칩</li>
+    </ul>
+  </li>
+</ul>
+
+<h3>(3) 튜링 머신과 계산가능성</h3>
+<blockquote class="def">
+  <p><b>튜링 머신</b>은 긴 테이프에 기호를 읽고 쓰면서 계산하는 가상의 기계</p>
+  <p><b>계산 가능</b>(Turing-computable)하다는 말은 튜링 머신으로 풀 수 있다는 뜻</p>
+</blockquote>
+
+<h4>튜링 머신</h4>
+<ul>
+  <li>기계로 무엇까지 계산할 수 있는지 따지려고 앨런 튜링이 생각해 냄<ken-note>실제로 만들려고 설계한 기계가 아니라 계산이 무엇인지 따지려고 세운 모형이다. 그래서 테이프 길이에 끝이 없다.</ken-note></li>
+  <li>헤드가 테이프 위를 오가며 기호를 읽고 씀</li>
+  <li>튜링 머신과 유니버설 튜링 머신의 차이
+    <ul>
+      <li>튜링 머신: 하나가 정해진 일 하나만 함</li>
+      <li><b>유니버설 튜링 머신</b>: 다른 튜링 머신의 설명을 테이프에서 읽어 그대로 흉내 냄. 테이프만 바꾸면 다른 일을 함</li>
+    </ul>
+  </li>
+</ul>
+<table>
+  <thead><tr><th>튜링 머신</th><th>지금의 컴퓨터에서 비슷한 것</th></tr></thead>
+  <tbody>
+    <tr><td>헤드</td><td>CPU</td></tr>
+    <tr><td>테이프</td><td>메모리</td></tr>
+    <tr><td>튜링 머신</td><td>응용 프로그램</td></tr>
+    <tr><td>유니버설 튜링 머신</td><td>운영체제</td></tr>
+  </tbody>
+</table>
+
+<h4>할 수 있는 일</h4>
+<ul>
+  <li><b>범용성</b>(universality): 하드웨어는 그대로 두고 프로그램만 바꿔 다른 일을 시킬 수 있는 성질
+    <ul>
+      <li>예: 같은 노트북으로 게임도 하고 문서도 씀</li>
+      <li>그런 컴퓨터를 범용 컴퓨터(general-purpose computer)라고 부름</li>
+    </ul>
+  </li>
+</ul>
+
+<h4>할 수 없는 일</h4>
+<ul>
+  <li><b>정지 문제</b>(halting problem): 어떤 프로그램이 언젠가 끝날지 영원히 돌지를 미리 맞히는 문제
+    <ul>
+      <li>모든 프로그램에 맞는 답을 내는 방법은 없음<ken-note>튜링이 1936년에 증명했다. 특정 프로그램이 끝나는지는 알아낼 수 있어도, 모든 프로그램에 통하는 방법은 없다는 뜻이다.</ken-note></li>
+    </ul>
+  </li>
+  <li>운영체제도 무한 루프에 빠진 프로그램을 미리 골라낼 수 없음
+    <ul>
+      <li>그래서 정해 둔 시간이 지나면 <a href="#cpu-back">CPU를 되찾음</a></li>
+    </ul>
+  </li>
+</ul>
+
+<h3>(4) 폰 노이만 구조</h3>
+<blockquote class="def">
+  <p><b>프로그램</b>은 하드웨어에게 일을 시키는 명령어(instruction)의 묶음</p>
+  <p><b>폰 노이만 구조</b>는 프로그램을 데이터와 함께 메모리에 저장하고 CPU가 하나씩 꺼내 실행하는 구조</p>
+</blockquote>
+
+<h4>프로그램을 메모리에 두는 이유</h4>
+<ul>
+  <li>프로그램을 메모리에 두기 전과 후의 차이
+    <ul>
+      <li>전: 다른 일을 시키려면 사람이 선을 다시 꽂거나 스위치를 바꿔야 했음</li>
+      <li>후: 메모리의 내용만 바꾸면 다른 일을 함</li>
+    </ul>
+  </li>
+  <li>그래서 프로그램 내장(stored-program) 방식이라고도 부름</li>
+  <li>지금 쓰는 노트북과 휴대폰도 이 구조를 따름
+    <ul>
+      <li>신경망 전용 칩이나 양자 컴퓨터는 이와 따로 발전하는 갈래</li>
+    </ul>
+  </li>
+</ul>
+
+<h4>CPU가 명령어를 실행하는 순서</h4>
+<ol>
+  <li><b>가져오기</b>(fetch): 메모리에서 명령어를 가져옴</li>
+  <li><b>풀기</b>(decode): 명령어의 뜻을 알아냄</li>
+  <li><b>실행</b>(execute): 그 뜻대로 실행하고 다음 명령어로 넘어감</li>
+</ol>
+<ul>
+  <li><b>ISA</b>(instruction set architecture): CPU가 알아듣는 명령어의 종류와 형식을 정한 약속
+    <ul>
+      <li>약속이 다르면 같은 프로그램 파일을 실행할 수 없음<ken-note>x86-64와 ARM이 대표적이다. ISA가 다르면 같은 소스 코드도 따로 컴파일해야 한다.</ken-note></li>
+    </ul>
+  </li>
+</ul>
+<figure class="box">
+  <p class="box-title"><b>그림 1.</b> 명령어 실행 과정<span>2 + 3을 계산하는 명령어 세 개</span></p>
+  <div id="cpu" class="pair">
+    <div><p class="name">CPU</p><dl id="regs"></dl></div>
+    <div><p class="name">메모리</p><ol id="mem"></ol></div>
+  </div>
+  <p class="say" id="cpu-say" aria-live="polite"></p>
+  <div class="ctrl"><button type="button" class="go" id="cpu-next">다음</button><button type="button" id="cpu-reset">처음으로</button></div>
+  <figcaption>PC(program counter)는 다음에 가져올 명령어의 주소, IR(instruction register)은 지금 실행하는 명령어, ACC(accumulator)는 계산 중인 값을 담는 레지스터. 명령어 이름은 설명하려고 단순하게 지음</figcaption>
+</figure>
+
+<h2>2. 컴퓨터 시스템</h2>
+<div class="tint">컴퓨터에는 CPU와 메모리 말고도 디스크, 키보드, 화면처럼 속도가 제각각인 장치가 달려 있다. 운영체제는 빠른 CPU가 느린 장치를 기다리며 놀지 않게 일을 나눈다.</div>
+
+<h3>(1) 운영체제와 커널</h3>
+<blockquote class="def">
+  <p><b>운영체제</b>(operating system)는 하드웨어를 관리하고 프로그램이 실행될 환경을 마련하는 소프트웨어</p>
+  <p><b>커널</b>(kernel)은 컴퓨터가 켜져 있는 동안 메모리에 남아 하드웨어를 직접 다루는 운영체제의 중심 프로그램</p>
+</blockquote>
+<figure class="box">
+  <p class="box-title"><b>그림 2.</b> 컴퓨터 시스템의 네 층</p>
+  <div class="stack">
+    <div class="cell none">사용자</div>
+    <div class="cell user">응용 프로그램<small>웹 브라우저, 컴파일러, 게임</small></div>
+    <div class="cell os">운영체제<small>시스템 프로그램과 커널</small></div>
+    <div class="cell hw">하드웨어<small>CPU, 메모리, 입출력 장치</small></div>
+  </div>
+</figure>
+
+<h4>운영체제가 필요한 이유</h4>
+<ul>
+  <li>운영체제가 있을 때와 없을 때의 차이
+    <ul>
+      <li>없을 때: 프로그램마다 디스크와 화면을 다루는 코드를 직접 넣어야 함</li>
+      <li>있을 때: 프로그램은 운영체제에 요청만 하면 됨</li>
+    </ul>
+  </li>
+  <li>여러 프로그램이 CPU와 메모리를 두고 다투지 않게 나눠 줌</li>
+</ul>
+
+<h4>운영체제의 범위</h4>
+<ul>
+  <li>운영체제도 하드웨어 위에서 실행되는 프로그램</li>
+  <li>어디까지를 운영체제로 볼지 모두가 합의한 정의는 없음</li>
+  <li>커널, 시스템 프로그램, 응용 프로그램의 차이
+    <ul>
+      <li><b>커널</b>: 좁은 뜻의 운영체제</li>
+      <li><b>시스템 프로그램</b>: 운영체제에 딸려 오지만 커널에 속하지 않는 것. 예: 셸, 파일 관리 도구</li>
+      <li><b>응용 프로그램</b>: 나머지. 예: 웹 브라우저, 게임</li>
+    </ul>
+  </li>
+</ul>
+
+<h4>운영체제의 두 역할<ken-note name="⚙️ 암기"><b>운영체제의 두 역할: 나누기와 막기</b> <i style="display:block; font-style:normal">자원 할당자: CPU 시간, 메모리, 저장 공간, 장치를 누구에게 얼마나 줄지 정한다.</i> <i style="display:block; font-style:normal">제어 프로그램: 프로그램이 컴퓨터를 잘못 쓰지 못하게 막고 입출력 장치를 관리한다.</i></ken-note></h4>
+<ul>
+  <li><b>자원 할당자</b>: CPU 시간, 메모리, 저장 공간, 장치를 여러 프로그램에 나눠 줌
+    <ul>
+      <li>전체가 빨리 처리되는지와 한 프로그램만 계속 밀리지 않는지를 함께 따짐</li>
+    </ul>
+  </li>
+  <li><b>제어 프로그램</b>: 프로그램이 컴퓨터를 잘못 쓰지 못하게 막고 입출력 장치를 관리함</li>
+</ul>
+<table>
+  <thead><tr><th>관리하는 것</th><th>운영체제가 하는 일</th></tr></thead>
+  <tbody>
+    <tr><td>프로세스</td><td>실행 중인 프로그램(프로세스)을 만들고 끝내고, CPU를 쓸 순서를 정함</td></tr>
+    <tr><td>메모리</td><td>어느 부분을 누가 쓰는지 기록하고 나눠 줌</td></tr>
+    <tr><td>파일</td><td>저장장치를 파일과 폴더로 보여 주고, 누가 읽고 쓸 수 있는지 정함</td></tr>
+    <tr><td>저장장치</td><td>빈 공간을 기록하고 요청을 처리할 순서를 정함</td></tr>
+    <tr><td>입출력 장치</td><td>장치마다 다른 사용법을 드라이버로 처리함</td></tr>
+  </tbody>
+</table>
+<h4>커널이 실행되는 때</h4>
+<ul>
+  <li>전원을 켜면 ROM의 부트스트랩 프로그램이 커널을 메모리에 올림<ken-note name="부트스트랩">순서는 <a href="post:os-structure#boot-order">다음 글의 부팅 과정</a>에 있다.</ken-note></li>
+  <li>그 뒤로 커널은 인터럽트나 시스템 콜이 생길 때마다 실행됨</li>
+</ul>
+<div class="callout"><strong>커널이 CPU를 계속 쓰는 것은 아니다</strong>컴퓨터가 켜져 있는 동안 커널이 계속 실행된다고 말하지만, 실제로는 늘 메모리에 있다는 뜻에 가깝다. 커널은 메모리에 머물러 있다가 프로그램이 요청하거나(시스템 콜) 장치가 신호를 보낼 때(인터럽트) 실행된다.</div>
+
+<h3 id="system">(2) 컴퓨터 시스템 구성</h3>
+<blockquote class="def">
+  <p><b>버스</b>(bus)는 CPU, 장치 컨트롤러, 메모리가 데이터와 신호를 주고받는 전선 묶음</p>
+  <p><b>장치 컨트롤러</b>(device controller)는 장치 한 종류를 맡아 움직이는 하드웨어</p>
+  <p><b>장치 드라이버</b>(device driver)는 컨트롤러를 다루는 운영체제 쪽 소프트웨어</p>
+</blockquote>
+<figure class="box">
+  <p class="box-title"><b>그림 3.</b> 컴퓨터 시스템 구성</p>
+  <div class="stack" id="parts">
+    <div class="row">
+      <div></div><div class="cell hw line">디스크</div><div class="cell hw line">키보드, 마우스</div><div class="cell hw line">모니터</div>
+    </div>
+    <div class="row">
+      <div class="cell hw">CPU</div><div class="cell hw">디스크 컨트롤러</div><div class="cell hw">USB 컨트롤러</div><div class="cell hw">그래픽 어댑터</div>
+    </div>
+    <div class="bus">버스(bus)</div>
+    <div class="cell hw line">메모리
+      <div class="row"><div class="cell user">실행 중인 프로그램</div><div class="cell os">커널<small>장치 드라이버 포함</small></div></div>
+    </div>
+  </div>
+  <figcaption>장치는 저마다 컨트롤러를 거쳐 버스에 이어짐. 커널과 프로그램은 메모리에 올라와 있고 CPU가 이를 읽어 실행함. CPU와 컨트롤러는 동시에 움직이며 메모리를 쓰려고 경쟁함</figcaption>
+</figure>
+
+<h4>CPU 안</h4>
+<ul>
+  <li><b>ALU</b>: 덧셈이나 비교 같은 계산을 함</li>
+  <li><b>제어 장치</b>(CU): 명령어의 뜻을 풀어 다른 부분에 할 일을 시킴</li>
+  <li><b>레지스터</b>: 지금 계산하는 값을 담음</li>
+  <li><b>캐시</b>: 메모리에서 자주 쓰는 값을 가까이에 복사해 둠<ken-note>L1 캐시는 코어마다 있고, 그보다 크고 느린 캐시는 여러 코어가 함께 쓴다. L2부터 함께 쓰는 CPU도 있고, L2까지 코어마다 두고 L3를 함께 쓰는 CPU도 있다.</ken-note></li>
+</ul>
+
+<h4>장치 쪽<ken-note name="⚙️ 암기"><b>컨트롤러와 드라이버: 하드웨어인가, 코드인가?</b> <i style="display:block; font-style:normal">컨트롤러: 장치를 움직이는 하드웨어. 버퍼와 레지스터를 가진다.</i> <i style="display:block; font-style:normal">드라이버: 컨트롤러를 다루는 운영체제 안의 코드.</i></ken-note></h4>
+<ul>
+  <li>컨트롤러와 드라이버의 차이
+    <ul>
+      <li>컨트롤러: 장치를 직접 움직이는 하드웨어</li>
+      <li>드라이버: 그 컨트롤러에 일을 시키는 소프트웨어</li>
+    </ul>
+  </li>
+  <li>컨트롤러는 작은 버퍼를 따로 가지고 있음
+    <ul>
+      <li>버퍼: 데이터를 잠깐 모아 두는 메모리</li>
+      <li>장치에서 읽은 데이터를 먼저 여기에 담음</li>
+    </ul>
+  </li>
+  <li>새 장치가 나오면 운영체제에는 보통 그 장치의 드라이버만 더함
+    <ul>
+      <li>커널의 나머지 부분은 그대로 둘 수 있음</li>
+    </ul>
+  </li>
+</ul>
+
+<h3 id="interrupt">(3) 인터럽트</h3>
+<blockquote class="def">
+  <p><b>인터럽트</b>(interrupt)는 하드웨어가 CPU에 보내는 신호</p>
+  <p><b>트랩</b>(trap)은 오류나 시스템 콜처럼 실행 중인 소프트웨어 때문에 CPU가 하던 일을 멈추고 커널로 넘어가는 일</p>
+</blockquote>
+
+<h4>인터럽트가 필요한 이유</h4>
+<ul>
+  <li>디스크 같은 장치는 CPU보다 훨씬 느려서, 일을 시키면 끝날 때까지 시간이 걸림</li>
+  <li>인터럽트가 있을 때와 없을 때의 차이
+    <ul>
+      <li>없을 때: CPU가 장치에게 끝났는지 계속 물어봐야 함<ken-note name="폴링">끝났는지 반복해서 확인하는 방식이다(polling).</ken-note></li>
+      <li>있을 때: CPU가 다른 일을 하다가 신호가 왔을 때만 잠깐 멈춤</li>
+    </ul>
+  </li>
+  <li>신호는 보통 시스템 버스를 타고 옴</li>
+</ul>
+<figure class="box">
+  <p class="box-title"><b>그림 4.</b> 인터럽트 처리 과정</p>
+  <div class="time">
+    <span>CPU</span><div class="track"><i class="user" style="flex:12">프로그램 실행</i><i class="os" style="flex:3">처리</i><i class="user" style="flex:7">실행</i></div>
+    <span>장치</span><div class="track"><i class="none" style="flex:3"></i><i class="hw" style="flex:9">데이터 전송</i><i class="none" style="flex:10">쉼</i></div>
+  </div>
+  <figcaption>왼쪽에서 오른쪽으로 시간이 흐름. 전송이 끝나는 순간 인터럽트가 걸리고, 커널이 처리한 뒤 하던 일로 돌아감</figcaption>
+</figure>
+
+<h4>처리 순서<ken-note name="⚙️ 암기"><b>인터럽트 처리: 멈추고, 저장하고, 찾아가고, 돌아온다</b> <i style="display:block; font-style:normal">1. 장치가 신호를 보내면 CPU가 명령어 하나를 마친 뒤 알아챈다.</i> <i style="display:block; font-style:normal">2. 하던 일의 상태를 저장한다.</i> <i style="display:block; font-style:normal">3. 인터럽트 번호로 인터럽트 벡터에서 핸들러의 주소를 찾아 실행한다.</i> <i style="display:block; font-style:normal">4. 저장한 상태를 되돌리고 멈췄던 곳부터 이어서 실행한다.</i> <i style="display:block; font-style:normal">인터럽트를 쓰는 까닭: 장치가 끝났는지 계속 묻는 폴링과 달리, 기다리는 동안 CPU가 다른 일을 할 수 있다.</i></ken-note></h4>
+<ol>
+  <li>하던 일의 위치(PC)와 레지스터 값을 저장함
+    <ul>
+      <li>나중에 돌아와 이어서 하기 위해서임</li>
+    </ul>
+  </li>
+  <li>인터럽트 벡터에서 이 신호를 처리할 코드의 주소를 찾음
+    <ul>
+      <li>인터럽트 벡터: 신호마다 처리할 코드의 주소를 적어 둔 표</li>
+    </ul>
+  </li>
+  <li>그 코드를 실행함
+    <ul>
+      <li>이 코드를 인터럽트 서비스 루틴이라고 부름</li>
+    </ul>
+  </li>
+  <li>저장해 둔 값을 되돌리고 멈춘 곳부터 이어서 실행함</li>
+</ol>
+
+<h4>인터럽트와 트랩<ken-note name="⚙️ 암기"><b>인터럽트와 트랩: 누가 일으켰나?</b> <i style="display:block; font-style:normal">장치 같은 하드웨어: 인터럽트</i> <i style="display:block; font-style:normal">실행 중인 프로그램: 트랩. 0으로 나누기 같은 오류이거나, 일부러 부른 시스템 콜이다.</i></ken-note></h4>
+<ul>
+  <li>인터럽트와 트랩의 차이
+    <ul>
+      <li><b>인터럽트</b>: 하드웨어가 원인. 디스크가 끝났다고 알리는 신호</li>
+      <li><b>트랩</b>: 실행 중인 소프트웨어가 원인. 0으로 나누는 오류나 시스템 콜. 예외(exception)라고도 부름</li>
+    </ul>
+  </li>
+  <li>공통점: 둘 다 커널로 넘어감</li>
+  <li>넓은 뜻으로는 트랩도 인터럽트에 넣지만, 이 글에서는 하드웨어가 보낸 신호만 인터럽트라고 부름</li>
+</ul>
+<h4>급한 인터럽트를 먼저 처리하기</h4>
+<ul>
+  <li>미룰 수 있는 인터럽트와 미룰 수 없는 인터럽트의 차이
+    <ul>
+      <li>미룰 수 있음(maskable): 장치가 보낸 신호. CPU가 끊기면 안 되는 일을 하는 동안 잠시 미룸</li>
+      <li>미룰 수 없음(nonmaskable): 복구할 수 없는 메모리 오류 같은 것</li>
+    </ul>
+  </li>
+  <li>인터럽트마다 우선순위가 있어서, 급한 인터럽트는 덜 급한 것을 처리하는 도중에도 먼저 처리됨</li>
+</ul>
+
+<h3>(4) 저장장치 계층</h3>
+<blockquote class="def">
+  <p><b>저장장치 계층</b>은 빠르지만 비싸고 작은 저장장치와 느리지만 크고 싼 저장장치를 층으로 쌓은 구조</p>
+  <p><b>캐싱</b>(caching)은 자주 쓰는 데이터를 빠른 쪽에 복사해 두고 먼저 찾아보는 방법</p>
+</blockquote>
+
+<h4>층으로 쌓는 이유<ken-note name="⚙️ 암기"><b>저장장치 계층: 빠를수록 작고 비싸다</b> <i style="display:block; font-style:normal">빠른 순서: 레지스터, 캐시, 메인 메모리, 비휘발성 메모리(SSD), 하드 디스크, 테이프와 광디스크.</i> <i style="display:block; font-style:normal">메인 메모리까지는 휘발성이라 전원이 꺼지면 사라진다. 그 아래는 남는다.</i> <i style="display:block; font-style:normal">CPU가 직접 읽고 쓰는 것은 메인 메모리까지다. 그래서 프로그램은 메모리에 올라와야 실행된다.</i></ken-note></h4>
+<ul>
+  <li>빠른 저장장치는 비싸서 많이 넣을 수 없음
+    <ul>
+      <li>그래서 빠르고 작은 것과 느리고 큰 것을 함께 씀</li>
+    </ul>
+  </li>
+  <li>한 번 쓴 데이터는 곧 다시 쓰는 일이 많음
+    <ul>
+      <li>그래서 빠른 쪽에 복사해 두면 느린 쪽까지 가는 일이 줄어듦</li>
+    </ul>
+  </li>
+  <li>시간의 단위 ns(나노초)는 10억분의 1초</li>
+</ul>
+<figure class="box">
+  <p class="box-title"><b>그림 5.</b> 저장장치별 접근 시간<span>레지스터에 접근하는 0.5ns를 1초로 늘렸을 때의 시간</span></p>
+  <div class="tower">
+    <div><span class="cell hw" style="--w:40%">레지스터</span><em><b>1초</b>0.5ns</em></div>
+    <div><span class="cell hw" style="--w:50%">캐시</span><em><b>50초</b>25ns</em></div>
+    <div><span class="cell hw" style="--w:60%">메모리</span><em><b>약 8분</b>250ns</em></div>
+    <p class="edge">전원을 끄면 위는 지워지고 아래는 남음</p>
+    <div><span class="cell hw line" style="--w:70%">SSD</span><em><b>약 28시간</b>50,000ns</em></div>
+    <div><span class="cell hw line" style="--w:80%">하드디스크</span><em><b>약 116일</b>5,000,000ns</em></div>
+    <div><span class="cell hw line" style="--w:90%">광디스크</span><em>보관용</em></div>
+    <div><span class="cell hw line" style="--w:100%">자기 테이프</span><em>백업용</em></div>
+  </div>
+  <figcaption>아래로 갈수록 느리지만 같은 값에 더 많이 담음<ken-note>접근 시간은 <em>Operating System Concepts</em> 10판 1장 자료에 나온 범위의 큰 쪽 값이다. 실제 값은 장치마다 다르다.</ken-note></figcaption>
+</figure>
+<ul>
+  <li>메모리도 디스크의 캐시로 볼 수 있음
+    <ul>
+      <li>파일을 읽을 때 그 내용이 이미 메모리에 있으면 디스크까지 가지 않음</li>
+    </ul>
+  </li>
+  <li><b>캐시 일관성</b>(cache coherency): 여러 CPU의 캐시에 있는 같은 데이터가 서로 어긋나지 않는 상태
+    <ul>
+      <li>예: 한 CPU가 조회수 9를 10으로 고쳤는데 다른 CPU의 캐시에 9가 남아 있으면 안 됨</li>
+      <li>보통 하드웨어가 맞춤</li>
+    </ul>
+  </li>
+</ul>
+
+<h3 id="dma">(5) I/O와 DMA</h3>
+<blockquote class="def">
+  <p><b>DMA</b>(Direct Memory Access)는 CPU를 거치지 않고 장치와 메모리가 블록을 주고받는 방식</p>
+</blockquote>
+
+<h4>DMA가 필요한 이유</h4>
+<ul>
+  <li><b>I/O</b>(input/output): 장치에서 데이터를 읽거나 장치로 내보내는 일</li>
+  <li>1 byte마다 인터럽트를 걸 때와 DMA의 차이
+    <ul>
+      <li>1 byte마다: CPU가 큰 파일을 읽는 동안 하던 일을 계속 멈춤</li>
+      <li>DMA: CPU가 시작과 끝에 두 번만 관여함</li>
+    </ul>
+  </li>
+  <li>유튜브 영상을 볼 때 네트워크로 데이터가 계속 들어와도 CPU가 한가한 편인 데에는 DMA의 몫이 있음</li>
+</ul>
+
+<h4>DMA의 순서<ken-note name="⚙️ 암기"><b>DMA: 누가 옮기고, 언제 알리나?</b> <i style="display:block; font-style:normal">CPU는 어디서 어디로 얼마나 옮길지만 알려 준다.</i> <i style="display:block; font-style:normal">컨트롤러가 메모리와 직접 데이터를 주고받는다.</i> <i style="display:block; font-style:normal">덩어리를 다 옮긴 뒤 인터럽트를 한 번만 일으킨다.</i></ken-note></h4>
+<ol>
+  <li>CPU가 어디로 얼마나 옮길지 컨트롤러에 알려 줌</li>
+  <li>컨트롤러가 메모리에 블록을 직접 씀
+    <ul>
+      <li>블록: 한꺼번에 옮기는 데이터 묶음</li>
+    </ul>
+  </li>
+  <li>컨트롤러가 인터럽트를 한 번 걸어 끝났다고 알림</li>
+</ol>
+<figure class="box">
+  <p class="box-title"><b>그림 6.</b> DMA로 데이터를 옮기는 길</p>
+  <label for="dma-size">블록 크기 <b id="dma-label"></b></label>
+  <input type="range" id="dma-size" min="0" max="12" value="12">
+  <div class="pair" style="margin-top:8px">
+    <div><p class="name">1 byte마다 인터럽트</p><svg class="net" viewBox="0 0 300 200" role="img" aria-label="데이터가 컨트롤러에서 CPU를 거쳐 메모리로 가는 그림"><path class="data" d="M126 138 Q104 107 80 74 M95 81 L79 72 L78 91"/><path class="data" d="M112 40 Q150 37 184 40 M170 30 L186 40 L170 50"/><g class="hw"><rect x="12" y="14" width="96" height="52" rx="7"/><rect x="92" y="142" width="116" height="48" rx="7"/></g><g class="none"><rect x="192" y="14" width="96" height="52" rx="7"/></g><text x="60" y="47">CPU</text><text x="240" y="47">메모리</text><text x="150" y="173">컨트롤러</text><text x="150" y="27">데이터</text></svg><div class="cell none">인터럽트<b class="big" id="dma-n"></b></div></div>
+    <div><p class="name">DMA</p><svg class="net" viewBox="0 0 300 200" role="img" aria-label="데이터가 컨트롤러에서 메모리로 바로 가고, CPU와는 시작 지시와 끝났다는 인터럽트만 주고받는 그림"><path class="data" d="M176 138 Q199 108 221 74 M206 81 L222 72 L223 91"/><path class="sign" d="M46 70 Q68 112 100 138"/><path d="M84 137 L101 139 L98 122"/><path class="sign" d="M134 138 Q112 98 84 72"/><path d="M87 89 L83 71 L101 76"/><g class="hw"><rect x="12" y="14" width="96" height="52" rx="7"/><rect x="92" y="142" width="116" height="48" rx="7"/></g><g class="none"><rect x="192" y="14" width="96" height="52" rx="7"/></g><text x="60" y="47">CPU</text><text x="240" y="47">메모리</text><text x="150" y="173">컨트롤러</text><text x="248" y="112">데이터</text><text x="32" y="118">시작</text><text x="148" y="101">끝</text></svg><div class="cell none">인터럽트<b class="big">1번</b></div></div>
+  </div>
+  <figcaption>굵은 선은 데이터, 점선은 신호. DMA에서는 데이터가 CPU를 지나지 않고, 블록이 커져도 인터럽트는 한 번</figcaption>
+</figure>
+
+<h3>(6) SMP와 멀티코어</h3>
+<blockquote class="def">
+  <p><b>SMP</b>(symmetric multiprocessing)는 여러 CPU가 메모리를 함께 쓰며 같은 자격으로 일을 나눠 맡는 방식</p>
+  <p><b>멀티코어</b>는 칩 하나에 계산하는 코어를 여러 개 넣은 구조</p>
+</blockquote>
+
+<h4>CPU를 여러 개 두는 이유<ken-note name="⚙️ 암기"><b>CPU를 여러 개 두는 구조: 칩과 메모리를 어떻게 나누나?</b> <i style="display:block; font-style:normal">대칭 다중 처리(SMP): 모든 CPU가 같은 자격으로 일하고 메모리를 함께 쓴다.</i> <i style="display:block; font-style:normal">멀티코어: 칩 하나에 코어가 여러 개다. 운영체제에는 코어 N개가 CPU N개로 보인다.</i> <i style="display:block; font-style:normal">NUMA: CPU 묶음마다 가까운 메모리가 있다. 다른 쪽 메모리도 쓸 수 있지만 느리다.</i> <i style="display:block; font-style:normal">CPU를 N개로 늘려도 N배가 되지는 않는다. 서로 맞추는 시간이 들고 버스와 메모리를 두고 경쟁한다.</i></ken-note></h4>
+<ul>
+  <li>CPU 하나를 더 빠르게 만들수록 전기를 많이 쓰고 뜨거워짐
+    <ul>
+      <li>그래서 하나를 더 빠르게 하는 대신 여러 개가 일을 나눠 맡음</li>
+    </ul>
+  </li>
+  <li>SMP에서는 어느 CPU에 어떤 일을 맡겨도 됨<ken-note name="비대칭 방식">CPU마다 맡을 일을 정해 두는 방식이다(asymmetric multiprocessing). 지금은 SMP가 훨씬 흔하다.</ken-note></li>
+  <li>멀티코어의 코어들도 보통 SMP 방식으로 일을 나눔</li>
+  <li>CPU가 두 배라고 두 배로 빨라지지는 않음
+    <ul>
+      <li>서로 맞추는 일이 생기고 메모리와 버스를 나눠 써야 하기 때문</li>
+    </ul>
+  </li>
+</ul>
+<figure class="box">
+  <p class="box-title"><b>그림 7.</b> SMP와 멀티코어의 구조</p>
+  <div class="pair" id="cores">
+    <div><p class="name">칩이 여러 개</p>
+      <div class="stack"><div class="row"><div class="cell hw line">칩 1<div class="cell hw">코어<small>레지스터, L1 캐시</small><div class="cell user">프로그램 A</div></div></div><div class="cell hw line">칩 2<div class="cell hw">코어<small>레지스터, L1 캐시</small><div class="cell user">프로그램 B</div></div></div></div><div class="bus">버스</div><div class="cell hw line">메모리</div></div></div>
+    <div><p class="name">칩 하나에 코어가 여러 개(멀티코어)</p>
+      <div class="stack"><div class="cell hw line">칩 1<div class="row"><div class="cell hw">코어<small>레지스터, L1 캐시</small><div class="cell user">프로그램 A</div></div><div class="cell hw">코어<small>레지스터, L1 캐시</small><div class="cell user">프로그램 B</div></div></div></div><div class="bus">버스</div><div class="cell hw line">메모리</div></div></div>
+  </div>
+  <figcaption>어느 쪽이든 두 프로그램이 동시에 실행되고 메모리는 함께 씀. 레지스터와 L1 캐시는 코어마다 따로 있음. 멀티코어는 칩 안에서 데이터를 주고받으므로 칩 사이로 주고받을 때보다 빠르고 전력도 덜 듦</figcaption>
+</figure>
+
+<h4>메모리나 컴퓨터를 여러 개 두는 구조</h4>
+<ul>
+  <li><b>NUMA</b>(non-uniform memory access): CPU 묶음마다 가까운 메모리를 하나씩 둔 구조
+    <ul>
+      <li>CPU가 많아지면 버스 하나를 두고 경쟁하게 되어 메모리도 나눔</li>
+      <li>다른 쪽 메모리도 쓸 수 있지만 더 오래 걸림</li>
+    </ul>
+  </li>
+  <li><b>클러스터</b>(cluster): 컴퓨터 여러 대를 네트워크로 묶어 함께 일하게 한 시스템
+    <ul>
+      <li>한 대가 고장 나도 다른 대가 일을 넘겨받아 서비스가 이어짐</li>
+      <li>큰 계산을 나눠 여러 대가 동시에 풀 수 있음</li>
+    </ul>
+  </li>
+</ul>
+<h4>비슷한 용어</h4>
+<table>
+  <thead><tr><th>용어</th><th>뜻</th></tr></thead>
+  <tbody>
+    <tr><td>CPU</td><td>명령어를 실행하는 하드웨어</td></tr>
+    <tr><td>코어</td><td>CPU 안에서 실제로 계산하는 단위</td></tr>
+    <tr><td>프로세서</td><td>CPU가 하나 이상 든 물리적인 칩</td></tr>
+    <tr><td>멀티코어</td><td>한 CPU 안에 코어가 여러 개</td></tr>
+    <tr><td>멀티프로세서</td><td>프로세서가 여러 개<ken-note>요즘은 뜻이 넓어져 칩 하나에 코어가 여러 개인 멀티코어 시스템도 멀티프로세서라고 부른다.</ken-note></td></tr>
+  </tbody>
+</table>
+
+<h2>3. 운영체제의 핵심 동작</h2>
+<div class="tint">커널은 CPU를 어느 프로그램에 줄지 정하고, 프로그램이 하드웨어를 직접 다루지 못하게 막는다. 하드웨어가 필요한 프로그램은 시스템 콜로 커널에 요청한다.</div>
+
+<h3 id="multi">(1) 멀티프로그래밍과 멀티태스킹</h3>
+<blockquote class="def">
+  <p><b>프로세스</b>(process)는 실행 중인 프로그램</p>
+  <p><b>멀티프로그래밍</b>은 여러 프로세스를 메모리에 올려 두고, 하나가 기다릴 때 다른 것을 실행해 CPU를 놀리지 않는 방법</p>
+  <p><b>멀티태스킹</b>은 기다리는 일이 없어도 아주 자주 바꿔 가며 실행해 사용자가 바로 반응을 받게 하는 방법</p>
+</blockquote>
+
+<h4>프로그램과 프로세스</h4>
+<ul>
+  <li>프로그램과 프로세스의 차이
+    <ul>
+      <li>프로그램: 디스크에 저장된 파일</li>
+      <li>프로세스: 메모리에 올라와 실행 중인 프로그램</li>
+    </ul>
+  </li>
+  <li>같은 프로그램을 두 번 켜면 프로세스는 두 개가 됨</li>
+</ul>
+
+<h4>여러 프로세스를 함께 올리는 이유<ken-note name="⚙️ 암기"><b>멀티프로그래밍과 멀티태스킹: 언제 다른 프로세스로 바꾸나?</b> <i style="display:block; font-style:normal">멀티프로그래밍: 하나가 입출력을 기다리면 바꾼다. 목적은 CPU를 쉬지 않게 하는 것이다.</i> <i style="display:block; font-style:normal">멀티태스킹: 기다리지 않아도 아주 자주 바꾼다. 목적은 사용자에게 빨리 반응하는 것이다.</i></ken-note></h4>
+<div class="tint">메모리에 프로세스를 하나만 올리면 그 프로세스가 디스크를 기다리는 동안 CPU도 논다. 여러 개를 함께 올려 두면 그동안 다른 프로세스를 실행할 수 있다.</div>
+<figure class="box">
+  <p class="box-title"><b>그림 8.</b> 메모리에 올라간 작업</p>
+  <div class="pair" id="layout">
+    <div><p class="name">하나만 올림</p><div class="stack"><div class="cell os">커널</div><div class="cell user">작업 A</div><div class="cell none free">빈 공간</div></div></div>
+    <div><p class="name">멀티프로그래밍</p><div class="stack"><div class="cell os">커널</div><div class="cell user">작업 A</div><div class="cell user">작업 B</div><div class="cell user">작업 C</div><div class="cell none">빈 공간</div></div></div>
+  </div>
+  <figcaption>A가 디스크를 기다릴 때 왼쪽은 실행할 것이 없고, 오른쪽은 B나 C로 넘어갈 수 있음</figcaption>
+</figure>
+<figure class="box">
+  <p class="box-title"><b>그림 9.</b> 네 가지 실행 방식 비교<span>네 방식 모두 같은 작업 세 개를 실행함. A와 B는 중간에 입출력을 기다리고 C는 계산만 함</span></p>
+  <div class="ctrl" id="sched-modes" style="margin:0 0 16px"></div>
+  <div class="time" id="sched"></div>
+  <p class="key"><span class="user">실행</span><span class="wait">입출력 기다림</span></p>
+  <div class="row" style="margin-top:14px">
+    <div class="cell none">모두 끝난 시각<b class="big" id="sched-end"></b></div>
+    <div class="cell none">CPU 사용률<b class="big" id="sched-use"></b></div>
+    <div class="cell none">C의 첫 실행<b class="big" id="sched-first"></b></div>
+  </div>
+  <p class="say" id="sched-say" aria-live="polite"></p>
+  <figcaption>한 칸은 같은 길이의 시간. 작업 길이는 설명하려고 정한 값이고, 작업을 바꾸는 데 드는 시간은 뺌<ken-note name="문맥 교환">작업을 바꿀 때 레지스터 값을 저장하고 되돌리는 일이다(context switch). 너무 자주 바꾸면 이 시간이 아깝다.</ken-note></figcaption>
+</figure>
+<table>
+  <thead><tr><th>이름</th><th>무엇을 하나</th><th>목적</th></tr></thead>
+  <tbody>
+    <tr><td>멀티프로그래밍</td><td>여러 프로세스를 메모리에 올리고, 기다리는 일이 생기면 바꿈</td><td>CPU 사용률</td></tr>
+    <tr><td>멀티태스킹</td><td>기다리는 일이 없어도 아주 자주 바꿈<ken-note name="시분할">CPU 시간을 잘게 나눠 여러 프로세스가 번갈아 쓰는 방식이다(time sharing).</ken-note></td><td>반응 속도</td></tr>
+    <tr><td>멀티프로세싱</td><td>CPU 여러 개가 함께 실행함</td><td>처리량</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li>멀티프로그래밍과 멀티태스킹은 CPU가 하나여도 됨. 멀티프로세싱은 둘 이상이어야 함</li>
+  <li>목적에 적은 말의 뜻
+    <ul>
+      <li>CPU 사용률: 전체 시간에서 CPU가 일한 시간의 비율</li>
+      <li>반응 속도: 사용자가 누른 뒤 반응이 오기까지 걸리는 시간</li>
+      <li>처리량: 같은 시간에 끝내는 일의 양</li>
+    </ul>
+  </li>
+</ul>
+<div class="callout"><strong>동시성과 병렬성은 다르다</strong>CPU 하나가 번갈아 실행해 동시에 도는 것처럼 보이게 하는 것이 동시성(concurrency)이다. 같은 순간에 실제로 둘 이상을 실행하는 것은 병렬성(parallelism)이고, 이때는 코어나 CPU가 여러 개 있어야 한다. 그림 9의 '코어 2개'에서는 A와 B의 실행 칸이 같은 시각에 겹친다.</div>
+
+<h4>함께 실행할 때 생기는 문제</h4>
+<ul>
+  <li>여러 프로세스가 같은 자원을 쓸 때 생길 수 있음</li>
+  <li>실행 순서에 따라 결과가 달라짐
+    <ul>
+      <li>예: 둘이 같은 잔액을 동시에 고치면 한쪽이 고친 값이 사라질 수 있음</li>
+    </ul>
+  </li>
+  <li><b>교착 상태</b>(deadlock): 서로 상대가 가진 자원을 기다리다 모두 멈춤
+    <ul>
+      <li>예: A는 파일을 쥐고 프린터를 기다리고, B는 프린터를 쥐고 파일을 기다림</li>
+    </ul>
+  </li>
+</ul>
+
+<h3>(2) CPU 스케줄링</h3>
+<blockquote class="def">
+  <p><b>CPU 스케줄링</b>은 실행할 준비가 된 프로세스 가운데 다음에 CPU를 쓸 하나를 고르는 일</p>
+</blockquote>
+
+<h4>다음 프로세스 고르기</h4>
+<ul>
+  <li>코어 하나는 한 순간에 프로세스 하나만 실행함
+    <ul>
+      <li>실행하려는 프로세스가 여럿이면 순서를 정해야 함</li>
+    </ul>
+  </li>
+  <li>메모리에 올라온 프로세스가 모두 후보는 아님
+    <ul>
+      <li>입출력을 기다리는 프로세스는 CPU를 줘도 할 일이 없어서 빠짐</li>
+      <li>입출력이 끝나면 다시 후보가 됨</li>
+    </ul>
+  </li>
+  <li>커널의 스케줄러가 남은 후보에서 하나를 고름
+    <ul>
+      <li>그림 9의 멀티프로그래밍: 먼저 온 순서대로</li>
+      <li>그림 9의 멀티태스킹: 한 칸씩 돌아가며</li>
+    </ul>
+  </li>
+</ul>
+
+<h4 id="cpu-back">CPU 되찾기<ken-note name="⚙️ 암기"><b>타이머: 앱이 무한 루프를 돌면?</b> <i style="display:block; font-style:normal">앱을 실행하기 전에 타이머를 맞춰 둔다.</i> <i style="display:block; font-style:normal">시간이 다 되면 인터럽트가 일어나 운영체제가 실행된다.</i> <i style="display:block; font-style:normal">타이머를 바꾸는 명령은 특권 명령이라 앱이 끌 수 없다.</i></ken-note></h4>
+<ul>
+  <li>프로세스가 무한 루프에 빠지면 CPU를 스스로 내놓지 않음</li>
+  <li><b>타이머</b>: 정해 둔 시간이 지나면 인터럽트를 거는 장치</li>
+</ul>
+<ol>
+  <li>커널이 프로세스를 실행하기 전에 타이머를 맞춰 둠</li>
+  <li>시간이 다 되면 타이머 인터럽트가 걸림</li>
+  <li>커널이 다시 실행되어 다음 프로세스를 고름</li>
+</ol>
+
+<h3 id="dual-mode">(3) 이중 모드</h3>
+<blockquote class="def">
+  <p><b>이중 모드</b>(dual-mode)는 CPU가 사용자 모드와 커널 모드를 나누고, 하드웨어를 다루는 명령을 커널 모드에서만 실행하는 방식</p>
+  <p><b>모드 비트</b>(mode bit)는 사용자 모드(1)와 커널 모드(0)를 구분하는 하드웨어의 bit</p>
+</blockquote>
+<div class="tint">메모리에 여러 프로그램이 함께 있으면 잘못 만든 프로그램 하나가 다른 프로그램이나 운영체제까지 망가뜨릴 수 있다. 그래서 CPU는 모드 비트를 보고 지금 누구의 코드를 실행하는지 구분한다.</div>
+<ul>
+  <li>사용자 모드와 커널 모드의 차이<ken-note name="⚙️ 암기"><b>사용자 모드와 커널 모드: 모드 비트가 1인가, 0인가?</b> <i style="display:block; font-style:normal">1은 사용자 모드. 앱을 실행한다. 특권 명령을 실행하면 CPU가 거부하고 트랩을 일으킨다.</i> <i style="display:block; font-style:normal">0은 커널 모드. 운영체제를 실행한다. 모든 명령을 쓸 수 있다.</i> <i style="display:block; font-style:normal">인터럽트나 트랩이 일어나면 하드웨어가 커널 모드로 바꾼다. 앱으로 돌아가기 직전에 사용자 모드로 바꾼다.</i></ken-note>
+    <ul>
+      <li>사용자 모드: 프로그램을 실행할 때. 특권 명령을 쓸 수 없음</li>
+      <li>커널 모드: 커널을 실행할 때. 모든 명령을 쓸 수 있음</li>
+    </ul>
+  </li>
+  <li>프로그램은 모드 비트를 직접 바꿀 수 없음
+    <ul>
+      <li>트랩이나 인터럽트가 걸릴 때 CPU가 0으로 바꾸고 정해진 커널 코드로 넘어감</li>
+    </ul>
+  </li>
+  <li><b>특권 명령</b>(privileged instruction): 잘못 쓰면 시스템 전체에 영향을 주는 명령
+    <ul>
+      <li>예: 디스크 조작, 타이머 설정</li>
+    </ul>
+  </li>
+  <li>사용자 모드에서 특권 명령을 쓰면 CPU가 실행하지 않고 트랩을 걸어 커널로 넘김</li>
+  <li>다른 프로그램의 메모리도 CPU가 함께 지켜 줌
+    <ul>
+      <li>프로그램마다 쓸 수 있는 메모리 범위를 커널이 정하고, 벗어나면 CPU가 막음</li>
+      <li>이 범위를 바꾸는 것도 특권 명령</li>
+    </ul>
+  </li>
+</ul>
+<figure class="box">
+  <p class="box-title"><b>그림 10.</b> 이중 모드의 동작<span>왼쪽 숫자는 모드 비트</span></p>
+  <div class="ctrl" id="mode-acts" style="margin:0 0 14px"></div>
+  <ol id="mode-flow" aria-live="polite"></ol>
+  <figcaption>시스템 콜을 처리하는 동안 모드 비트는 0이고, 프로그램으로 돌아갈 때 1이 됨</figcaption>
+</figure>
+
+<h4 id="syscall">시스템 콜</h4>
+<ul>
+  <li><b>시스템 콜</b>(system call): 프로그램이 번호로 불러 쓰는 커널의 함수
+    <ul>
+      <li>파일 읽기처럼 커널 모드에서만 할 수 있는 일을 요청할 때 부름</li>
+      <li>예: <code>read()</code>, <code>write()</code></li>
+    </ul>
+  </li>
+  <li>API와의 차이, 번호, 종류는 <a href="post:os-structure#syscall">다음 글</a>에서 다룸</li>
+</ul>
+<h3 id="map">(4) read() 한 번이 지나가는 길</h3>
+<div class="tint">파일을 읽는 코드는 한 줄이면 된다. <code>read()</code>를 부르면 잠시 뒤 내용이 메모리에 들어와 있다. 그 한 줄이 실행되는 동안 앞에서 본 시스템 콜, 이중 모드, 멀티프로그래밍, DMA, 인터럽트가 모두 쓰인다. 그림 11이 그 순서다.</div>
+<figure class="box">
+  <p class="box-title"><b>그림 11.</b> read() 처리 과정</p>
+  <div id="trip">
+    <div class="lane user">프로그램</div>
+    <div class="lane os">커널</div>
+    <div class="lane hw">하드웨어</div>
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M7 16.7 Q12.0 25.3 18 33.3 Q24.5 41.3 30 50 Q35.5 58.7 42 66.7 Q50.2 74.4 57 83.3 Q64.0 74.6 72 66.7 Q75.7 57.9 81 50 Q84.2 41.3 89 33.3 Q93.6 25.3 97 16.7"/>
+      <path d="M30 50 Q37.3 33.0 46 16.7 Q57.0 16.1 68 16.7 Q75.3 33.0 81 50"/>
+    </svg>
+  </div>
+  <ol id="trip-steps" class="steps">
+    <li><span><b class="user">프로그램이 <code>read()</code>를 부름.</b> 파일을 읽어 달라는 요청이고, 이때 쓰는 것이 <a href="#syscall">시스템 콜</a>임</span></li>
+    <li><span><b class="os">커널로 넘어감.</b> CPU의 모드 비트가 1에서 0으로 바뀜. <a href="#dual-mode">이중 모드</a>의 경계임</span></li>
+    <li><span><b class="os">커널이 할 일을 찾음.</b> 시스템 콜 번호로 표를 찾아 <code>read</code>를 처리하는 코드를 실행함</span></li>
+    <li><span><b class="os">장치 드라이버가 디스크에 일을 시킴.</b> 상대는 디스크에 달린 <a href="#system">장치 컨트롤러</a>임</span></li>
+    <li><span><b class="user">그동안 다른 프로그램을 실행함.</b> 디스크는 느려서 기다리기만 하면 CPU가 쉬게 됨. <a href="#multi">멀티프로그래밍</a>이 필요한 이유임</span></li>
+    <li><span><b class="hw">데이터가 메모리로 들어옴.</b> CPU를 거치지 않고 옮기는 <a href="#dma">DMA</a>가 맡음</span></li>
+    <li><span><b class="hw">디스크가 끝났다고 알림.</b> 이 신호가 <a href="#interrupt">인터럽트</a>임. 커널이 처리하고 기다리던 프로그램을 다시 실행 후보에 넣음</span></li>
+    <li><span><b class="user">프로그램으로 돌아옴.</b> 스케줄러가 이 프로그램을 고르면 모드 비트가 1이 되고, <code>read()</code> 다음 줄부터 이어서 실행함</span></li>
+  </ol>
+  <figcaption>실선은 <code>read()</code>를 부른 프로그램의 길이고 점선은 그사이 실행되는 다른 프로그램. 읽을 내용이 이미 메모리에 있으면 디스크까지 가지 않음</figcaption>
+</figure>
+
+<h3>(5) 보호와 보안</h3>
+<blockquote class="def">
+  <p><b>보호</b>(protection)는 누가 무엇에 접근할 수 있는지 정하고 지키게 하는 운영체제의 기능</p>
+  <p><b>보안</b>(security)은 안팎의 공격에서 시스템을 지키는 일</p>
+</blockquote>
+<ul>
+  <li>보호와 보안의 차이
+    <ul>
+      <li>보호: 허락하지 않은 접근을 막음. 예: 다른 프로그램의 메모리에 쓰면 CPU가 막음</li>
+      <li>보안: 보호 기능이 제대로 동작해도 뚫릴 수 있는 공격까지 막음. 예: 훔친 비밀번호로 로그인하면 시스템은 진짜 사용자로 봄</li>
+    </ul>
+  </li>
+  <li>사용자를 구분하는 방법
+    <ul>
+      <li><b>사용자 ID</b>(UID): 사용자마다 붙는 번호. 로그인하면 그 사용자의 모든 프로세스에 붙음</li>
+      <li><b>그룹 ID</b>: 여러 사용자에게 같은 권한을 줄 때 쓰는 번호. 예: 개발팀은 읽기만 가능</li>
+    </ul>
+  </li>
+  <li><b>권한 상승</b>(privilege escalation): 어떤 일을 하려고 평소보다 큰 권한을 얻는 것
+    <ul>
+      <li>예: 비밀번호를 바꾸는 <code>passwd</code>는 누가 실행해도 관리자 권한으로 실행됨<ken-note name="setuid">실행한 사용자가 아니라 파일 소유자의 권한으로 실행하라는 표시다. 비밀번호 파일은 관리자만 고칠 수 있어서 필요하다. 이런 프로그램에 버그가 있으면 공격자가 관리자 권한을 얻을 수 있다.</ken-note></li>
+    </ul>
+  </li>
+</ul>
+
+<h3>(6) 커널의 자료구조</h3>
+<ul>
+  <li>커널도 프로그램이라 데이터를 담는 방법을 골라야 함
+    <ul>
+      <li>자주 하는 일이 찾기인지, 넣고 빼기인지에 따라 알맞은 것이 다름</li>
+    </ul>
+  </li>
+</ul>
+<table>
+  <thead><tr><th>자료구조</th><th>특징</th><th>커널에서 쓰는 곳</th></tr></thead>
+  <tbody>
+    <tr><td>연결 리스트</td><td>원소마다 다음 원소의 주소를 적음. 중간에 넣고 빼기 쉬움. 찾기는 O(n)</td><td>프로세스 목록</td></tr>
+    <tr><td>스택</td><td>나중에 넣은 것을 먼저 꺼냄</td><td>함수 호출</td></tr>
+    <tr><td>큐</td><td>먼저 넣은 것을 먼저 꺼냄</td><td>CPU를 기다리는 프로세스</td></tr>
+    <tr><td>균형 이진 탐색 트리</td><td>비교할 때마다 절반을 버림. 찾기는 O(log n)</td><td>Linux의 CPU 스케줄러</td></tr>
+    <tr><td>해시 표</td><td>키를 숫자로 바꿔 칸을 바로 찾음. 잘되면 O(1)</td><td>이름으로 파일 찾기</td></tr>
+    <tr><td>비트맵</td><td>항목마다 bit 하나로 쓰는 중인지 적음</td><td>디스크의 빈 블록</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li>O(n), O(log n), O(1): 원소가 n개일 때 찾는 데 드는 횟수가 늘어나는 정도
+    <ul>
+      <li>원소가 100만 개일 때 O(n)은 최악에 100만 번, O(log n)은 약 20번, O(1)은 개수와 상관없음</li>
+    </ul>
+  </li>
+</ul>
+
+<h2>4. 운영체제의 확장</h2>
+<div class="tint">지금까지는 컴퓨터 한 대의 운영체제를 보았다. 한 대를 여러 대처럼 나눌 수도 있고, 여러 대를 네트워크로 이을 수도 있다.</div>
+
+<h3>(1) 가상화</h3>
+<blockquote class="def">
+  <p><b>가상화</b>(virtualization)는 컴퓨터 한 대의 하드웨어를 여러 실행 환경으로 나누는 기술</p>
+  <p><b>VMM</b>(virtual machine manager)은 하드웨어를 여러 가상 머신에 나눠 주는 소프트웨어</p>
+</blockquote>
+
+<h4>가상화가 필요한 이유</h4>
+<ul>
+  <li><b>가상 머신</b>: 소프트웨어로 만든 컴퓨터. 안에서 보면 진짜 컴퓨터와 같음</li>
+  <li>컴퓨터 한 대로 여러 대처럼 쓸 수 있음
+    <ul>
+      <li>예: Windows 노트북에서 Linux를 함께 씀</li>
+      <li>예: 서버 한 대를 나눠 여러 사람에게 빌려줌</li>
+    </ul>
+  </li>
+</ul>
+<figure class="box">
+  <p class="box-title"><b>그림 12.</b> 일반 시스템과 가상 머신</p>
+  <div class="pair">
+    <div><p class="name">일반 시스템</p><div class="stack"><div class="cell user">프로세스</div><div class="cell os">커널</div><div class="cell hw">하드웨어</div></div></div>
+    <div><p class="name">가상 머신</p><div class="stack"><div class="row"><div class="stack"><div class="cell user">프로세스</div><div class="cell os">커널 1</div></div><div class="stack"><div class="cell user">프로세스</div><div class="cell os">커널 2</div></div><div class="stack"><div class="cell user">프로세스</div><div class="cell os">커널 3</div></div></div><div class="cell none"><b>VMM</b></div><div class="cell hw">하드웨어</div></div></div>
+  </div>
+  <figcaption>가상 머신 쪽에서 프로세스와 커널을 묶은 세로 한 줄이 가상 머신 하나. 저마다 자기 커널을 가지고 있어 Windows와 Linux를 함께 돌릴 수 있음</figcaption>
+</figure>
+<ul>
+  <li>VMM은 하이퍼바이저(hypervisor)라고도 부름
+    <ul>
+      <li>예: VMware ESXi, Xen, Hyper-V</li>
+    </ul>
+  </li>
+  <li><b>WSL 2</b>: Windows에서 Linux를 쓰게 해 주는 기능
+    <ul>
+      <li>WSL 2 자체는 VMM이 아님. Hyper-V 기술로 만든 가벼운 가상 머신에서 Linux 커널을 실행함<ken-note>앞선 WSL 1은 가상 머신을 쓰지 않고, Linux 시스템 콜을 Windows가 처리할 수 있게 바꿔 주는 방식이었다.</ken-note></li>
+    </ul>
+  </li>
+  <li>가상화와 에뮬레이션의 차이
+    <ul>
+      <li>가상화: 같은 종류의 CPU라서 명령어를 대부분 그대로 실행함</li>
+      <li><b>에뮬레이션</b>(emulation): 다른 종류의 CPU 명령어를 번역해 실행함. 그래서 느림</li>
+    </ul>
+  </li>
+</ul>
+
+<h3>(2) 분산 시스템</h3>
+<blockquote class="def">
+  <p><b>분산 시스템</b>(distributed system)은 떨어져 있는 컴퓨터들을 네트워크로 이어 자원을 함께 쓰는 시스템</p>
+</blockquote>
+<ul>
+  <li>쓰는 이유: 계산을 나눠 더 빨리 끝내고, 한 대가 고장 나도 데이터를 쓸 수 있음</li>
+  <li>네트워크는 거리에 따라 나눠 부름
+    <ul>
+      <li>PAN: 몸 주변. 예: 블루투스</li>
+      <li>LAN: 건물 안. MAN: 도시. WAN: 나라와 대륙 사이</li>
+    </ul>
+  </li>
+  <li>네트워크 운영체제와 분산 운영체제의 차이
+    <ul>
+      <li>네트워크 운영체제: 컴퓨터마다 따로 실행되면서 파일과 메시지를 주고받음</li>
+      <li>분산 운영체제: 여러 컴퓨터가 운영체제 하나처럼 보이게 함</li>
+    </ul>
+  </li>
+</ul>
+
+<h3>(3) 컴퓨팅 환경</h3>
+<blockquote class="def">
+  <p><b>클라우드 컴퓨팅</b>은 가상화를 바탕으로 컴퓨팅과 저장 공간을 네트워크로 빌려주는 방식</p>
+  <p><b>실시간 운영체제</b>(RTOS, real-time operating system)는 정해진 시간 안에 처리를 마치도록 만든 운영체제</p>
+</blockquote>
+<ul>
+  <li>운영체제는 노트북뿐 아니라 서버, 휴대폰, 자동차에서도 돌아감</li>
+  <li>환경마다 중요한 것이 다름
+    <ul>
+      <li>예: 에어백은 조금만 늦게 터져도 소용이 없어서 정해진 시간을 지키는 것이 가장 중요함</li>
+    </ul>
+  </li>
+  <li><b>임베디드 시스템</b>: 자동차나 가전 안에 들어가 정해진 일을 하는 컴퓨터</li>
+</ul>
+<table>
+  <thead><tr><th>환경</th><th>특징</th><th>예</th></tr></thead>
+  <tbody>
+    <tr><td>전통적 컴퓨팅</td><td>한자리에 두고 쓰는 범용 컴퓨터. 지금은 대부분 네트워크로 이어져 경계가 흐려짐</td><td>사무실 PC</td></tr>
+    <tr><td>모바일</td><td>GPS와 자이로스코프 같은 센서를 씀</td><td>iOS, Android</td></tr>
+    <tr><td>클라이언트-서버</td><td>클라이언트가 요청하고 서버가 응답함</td><td>웹</td></tr>
+    <tr><td>P2P</td><td>peer-to-peer. 모두가 클라이언트이면서 서버가 될 수 있음</td><td>토렌트, 비트코인</td></tr>
+    <tr><td>클라우드</td><td>필요한 만큼 빌려 쓰고 쓴 만큼 냄</td><td>AWS, Azure, GCP</td></tr>
+    <tr><td>실시간 임베디드</td><td>늦으면 틀린 것과 같아서 RTOS를 씀</td><td>화성 탐사선, 자동차의 AUTOSAR<ken-note>AUTomotive Open System ARchitecture. 자동차용 소프트웨어의 구조를 정한 표준이다.</ken-note></td></tr>
+  </tbody>
+</table>
+<figure class="box">
+  <p class="box-title"><b>그림 13.</b> 클라이언트-서버와 P2P</p>
+  <div class="pair">
+    <div><p class="name">클라이언트-서버</p><svg class="net" viewBox="0 0 300 170" role="img" aria-label="클라이언트 셋이 가운데 서버 하나에만 연결된 그림"><path d="M55 30 Q134.1 60.2 215 85"/><path d="M55 85 Q135.0 82.0 215 85"/><path d="M55 140 Q134.1 109.9 215 85"/><g class="user"><circle cx="45" cy="30" r="22"/><circle cx="45" cy="85" r="22"/><circle cx="45" cy="140" r="22"/></g><g class="none"><rect x="195" y="55" width="80" height="60" rx="7"/></g><text x="235" y="90">서버</text><text x="45" y="35">C1</text><text x="45" y="90">C2</text><text x="45" y="145">C3</text></svg></div>
+    <div><p class="name">P2P</p><svg class="net" viewBox="0 0 300 170" role="img" aria-label="피어 넷이 서로 직접 연결된 그림"><path d="M60 35 Q150.0 32.9 240 35"/><path d="M60 135 Q150.0 138.0 240 135"/><path d="M60 35 Q57.4 85.0 60 135"/><path d="M240 35 Q241.9 85.0 240 135"/><path d="M60 35 Q151.2 82.9 240 135"/><path d="M240 35 Q151.5 87.7 60 135"/><g class="user"><circle cx="60" cy="35" r="26"/><circle cx="240" cy="35" r="26"/><circle cx="60" cy="135" r="26"/><circle cx="240" cy="135" r="26"/></g><text x="60" y="40">피어</text><text x="240" y="40">피어</text><text x="60" y="140">피어</text><text x="240" y="140">피어</text></svg></div>
+  </div>
+  <figcaption>클라이언트-서버는 요청이 서버로 모이고, P2P는 참여한 컴퓨터끼리 직접 주고받음</figcaption>
+</figure>
+
+<h4>클라우드</h4>
+<ul>
+  <li>IaaS, PaaS, SaaS의 차이는 어디까지 빌려주는지에 있음
+    <ul>
+      <li><b>IaaS</b>(infrastructure as a service): 서버와 저장 공간. 예: AWS EC2</li>
+      <li><b>PaaS</b>(platform as a service): 데이터베이스처럼 프로그램을 올릴 바탕까지</li>
+      <li><b>SaaS</b>(software as a service): 완성된 응용 프로그램. 예: Google Docs</li>
+    </ul>
+  </li>
+  <li>요청이 서버에 닿기 전에 거치는 것
+    <ul>
+      <li>방화벽: 허락하지 않은 접근을 막음</li>
+      <li>로드 밸런서: 요청을 여러 서버로 나눔</li>
+    </ul>
+  </li>
+</ul>
+
+<h4>작은 장치와 엣지</h4>
+<ul>
+  <li>NFC 칩을 쓰는 작은 전자기기에도 초소형 운영체제가 들어가기도 함
+    <ul>
+      <li>NFC: 교통카드처럼 가까이 대면 주고받는 무선 통신</li>
+    </ul>
+  </li>
+  <li>클라우드와 엣지 컴퓨팅의 차이
+    <ul>
+      <li>클라우드: 멀리 있는 데이터 센터의 자원을 빌려 처리함</li>
+      <li><b>엣지 컴퓨팅</b>: 데이터가 생기는 장치 가까이에서 처리함</li>
+    </ul>
+  </li>
+</ul>
+
+<h3>(4) 자유 소프트웨어와 오픈소스</h3>
+<table>
+  <thead><tr><th>구분</th><th>뜻</th><th>예</th></tr></thead>
+  <tbody>
+    <tr><td>자유 소프트웨어</td><td>누구나 쓰고, 고치고, 나눌 자유가 있음</td><td>GNU 도구</td></tr>
+    <tr><td>오픈소스</td><td>소스 코드가 공개됨. 허락하는 범위는 라이선스마다 다름</td><td>Linux, FreeBSD</td></tr>
+    <tr><td>독점 소프트웨어</td><td>소스 코드를 공개하지 않고 사용을 제한함</td><td>Windows</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li>자유 소프트웨어의 free는 공짜가 아니라 자유라는 뜻</li>
+  <li><b>카피레프트</b>(copyleft): 고친 것도 같은 자유를 주며 내놓게 하는 라이선스 방식. 예: GPL</li>
+  <li>GNU와 Linux의 관계
+    <ul>
+      <li>GNU: 1984년에 시작한 자유 운영체제 프로젝트. 컴파일러와 도구를 만듦</li>
+      <li>Linux: 1991년에 나온 커널. GNU 도구와 함께 쓰여 GNU/Linux라고도 부름</li>
+      <li>배포판: 커널에 도구와 프로그램을 골라 묶은 것. 예: Ubuntu, Fedora</li>
+    </ul>
+  </li>
+</ul>
+
+<h2>핵심 용어</h2>
+<details>
+<summary>용어 21개</summary>
+<table>
+  <thead><tr><th>용어</th><th>한 줄 뜻</th></tr></thead>
+  <tbody>
+    <tr><td>커널</td><td>컴퓨터가 켜져 있는 동안 메모리에 남아 하드웨어를 직접 다루는 운영체제의 중심 프로그램</td></tr>
+    <tr><td>장치 컨트롤러</td><td>장치 한 종류를 맡아 움직이는 하드웨어</td></tr>
+    <tr><td>장치 드라이버</td><td>컨트롤러를 다루는 운영체제 쪽 소프트웨어</td></tr>
+    <tr><td>인터럽트</td><td>하드웨어가 CPU에 보내는 신호</td></tr>
+    <tr><td>트랩</td><td>오류나 시스템 콜처럼 실행 중인 소프트웨어 때문에 CPU가 하던 일을 멈추고 커널로 넘어가는 일</td></tr>
+    <tr><td>캐싱</td><td>자주 쓰는 데이터를 빠른 쪽에 복사해 두고 먼저 찾아보는 방법</td></tr>
+    <tr><td>DMA</td><td>CPU를 거치지 않고 장치와 메모리가 블록을 주고받는 방식</td></tr>
+    <tr><td>SMP</td><td>여러 CPU가 메모리를 함께 쓰며 같은 자격으로 일을 나눠 맡는 방식</td></tr>
+    <tr><td>멀티코어</td><td>칩 하나에 계산하는 코어를 여러 개 넣은 구조</td></tr>
+    <tr><td>프로세스</td><td>실행 중인 프로그램</td></tr>
+    <tr><td>멀티프로그래밍</td><td>여러 프로세스를 메모리에 올려 두고, 하나가 기다릴 때 다른 것을 실행해 CPU를 놀리지 않는 방법</td></tr>
+    <tr><td>멀티태스킹</td><td>기다리는 일이 없어도 아주 자주 바꿔 가며 실행해 사용자가 바로 반응을 받게 하는 방법</td></tr>
+    <tr><td>CPU 스케줄링</td><td>실행할 준비가 된 프로세스 가운데 다음에 CPU를 쓸 하나를 고르는 일</td></tr>
+    <tr><td>이중 모드</td><td>CPU가 사용자 모드와 커널 모드를 나누고, 하드웨어를 다루는 명령을 커널 모드에서만 실행하는 방식</td></tr>
+    <tr><td>모드 비트</td><td>사용자 모드(1)와 커널 모드(0)를 구분하는 하드웨어의 bit</td></tr>
+    <tr><td>시스템 콜</td><td>프로그램이 번호로 불러 쓰는 커널의 함수</td></tr>
+    <tr><td>보호</td><td>누가 무엇에 접근할 수 있는지 정하고 지키게 하는 운영체제의 기능</td></tr>
+    <tr><td>보안</td><td>안팎의 공격에서 시스템을 지키는 일</td></tr>
+    <tr><td>가상화</td><td>컴퓨터 한 대의 하드웨어를 여러 실행 환경으로 나누는 기술</td></tr>
+    <tr><td>VMM</td><td>하드웨어를 여러 가상 머신에 나눠 주는 소프트웨어</td></tr>
+    <tr><td>분산 시스템</td><td>떨어져 있는 컴퓨터들을 네트워크로 이어 자원을 함께 쓰는 시스템</td></tr>
+  </tbody>
+</table>
+</details>
+
+<h2>퀴즈</h2>
+<div class="box quiz" id="quiz"><ol>
+  <li data-answer="3">
+    <p><span>앞면과 뒷면이 나올 확률이 같은 동전을 세 번 던졌다. 나온 면을 순서대로 모두 들었을 때 얻는 정보량은?</span></p>
+    <ol><li><button type="button"><span>1 bit</span></button></li><li><button type="button"><span>2 bit</span></button></li><li><button type="button"><span>3 bit</span></button></li><li><button type="button"><span>8 bit</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>3번.</b> 나올 수 있는 결과가 2 × 2 × 2 = 8가지이고 확률은 저마다 1/8이다. 정보량은 −log₂(1/8) = 3 bit다. 한 번 던질 때마다 1 bit씩 더해진다고 봐도 같다.</p></details>
+  </li>
+  <li data-answer="2">
+    <p><span>부품 상자에 NAND 게이트만 있다. A OR B를 만들려면 어떻게 이어야 할까?</span></p>
+    <ol><li><button type="button"><span>A NAND B</span></button></li><li><button type="button"><span>(A NAND A) NAND (B NAND B)</span></button></li><li><button type="button"><span>(A NAND B) NAND (A NAND B)</span></button></li><li><button type="button"><span>NAND만으로는 OR을 만들 수 없다</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>2번.</b> A NAND A는 NOT A이므로 2번은 (NOT A) NAND (NOT B)다. A와 B가 모두 0일 때만 0이 되어 A OR B와 같다. 3번은 A AND B가 된다.</p></details>
+  </li>
+  <li data-answer="4">
+    <p><span>어떤 프로그램을 넣어도 언젠가 끝날지 영원히 돌지를 항상 맞힌다는 검사기 광고를 봤다. 맞는 판단은?</span></p>
+    <ol><li><button type="button"><span>CPU가 충분히 빨라지면 만들 수 있다</span></button></li><li><button type="button"><span>메모리를 끝없이 늘리면 만들 수 있다</span></button></li><li><button type="button"><span>유니버설 튜링 머신으로는 만들 수 있다</span></button></li><li><button type="button"><span>어떤 컴퓨터로도 만들 수 없다</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>4번.</b> 정지 문제는 계산 가능하지 않다. 속도나 메모리가 모자라서가 아니라, 모든 프로그램에 통하는 방법이 없다. 튜링 머신은 테이프에 끝이 없는데도 이 문제를 풀지 못한다.</p></details>
+  </li>
+  <li data-answer="3">
+    <p><span>메모리 10번 칸에 2, 11번 칸에 3이 들어 있다. LOAD 10, ADD 11, STORE 12를 차례로 실행하면 값이 바뀌는 메모리 칸은?</span></p>
+    <ol><li><button type="button"><span>10번</span></button></li><li><button type="button"><span>11번</span></button></li><li><button type="button"><span>12번</span></button></li><li><button type="button"><span>세 칸 모두</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>3번.</b> LOAD와 ADD는 메모리를 읽기만 하고 계산 중인 값은 ACC에 둔다. STORE가 ACC의 5를 12번 칸에 쓴다.</p></details>
+  </li>
+  <li data-answer="2,4">
+    <p><span>다음 가운데 트랩을 모두 고르시오.</span></p>
+    <ol><li><button type="button"><span>디스크가 데이터 전송을 끝냈다고 알린다</span></button></li><li><button type="button"><span>프로그램이 0으로 나누는 명령을 실행했다</span></button></li><li><button type="button"><span>타이머에 맞춰 둔 시간이 다 됐다</span></button></li><li><button type="button"><span>프로그램이 <code>read()</code> 시스템 콜을 불렀다</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>2번, 4번.</b> 2번과 4번은 실행 중인 프로그램 때문에 생겼으므로 트랩이다. 1번과 3번은 하드웨어가 보낸 신호이므로 인터럽트다.</p></details>
+  </li>
+  <li data-answer="2">
+    <p><span>4,096 byte 블록 3개를 DMA로 하나씩 읽으면 인터럽트는 모두 몇 번 걸릴까?</span></p>
+    <ol><li><button type="button"><span>1번</span></button></li><li><button type="button"><span>3번</span></button></li><li><button type="button"><span>4,096번</span></button></li><li><button type="button"><span>12,288번</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>2번.</b> 블록 하나를 다 옮길 때마다 한 번씩 걸린다. 1 byte마다 인터럽트를 거는 방식이라면 4,096 × 3 = 12,288번이다.</p></details>
+  </li>
+  <li data-answer="1">
+    <p><span>코어가 하나인 컴퓨터에서 작업 A와 B는 입출력을 자주 기다리고 C는 오래 계산만 한다. 멀티프로그래밍은 하지만 멀티태스킹은 하지 않으면 어떤 일이 생길까?</span></p>
+    <ol><li><button type="button"><span>C가 CPU를 잡으면 계산이 끝날 때까지 A와 B가 기다린다</span></button></li><li><button type="button"><span>A가 입출력을 기다리는 동안 CPU가 논다</span></button></li><li><button type="button"><span>A, B, C가 같은 순간에 실행된다</span></button></li><li><button type="button"><span>C는 CPU를 한 번도 받지 못한다</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>1번.</b> 멀티프로그래밍은 실행 중인 작업이 기다리게 될 때만 바꾼다. C는 기다리는 일이 없어서 CPU를 내놓지 않는다. 멀티태스킹은 이때도 짧은 시간마다 바꾼다.</p></details>
+  </li>
+  <li data-answer="3">
+    <p><span>코어가 하나인 컴퓨터에서 음악을 들으며 문서를 쓰고 있다. 맞는 설명은?</span></p>
+    <ol><li><button type="button"><span>두 프로그램이 같은 순간에 실행된다</span></button></li><li><button type="button"><span>병렬성은 있지만 동시성은 없다</span></button></li><li><button type="button"><span>두 프로그램이 빠르게 번갈아 실행된다</span></button></li><li><button type="button"><span>음악이 끝나야 편집기가 실행된다</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>3번.</b> 코어가 하나면 한 순간에는 하나만 실행된다. 아주 빠르게 번갈아 실행해서 함께 도는 것처럼 보이므로 동시성은 있지만 병렬성은 없다.</p></details>
+  </li>
+  <li data-answer="4">
+    <p><span>사용자 프로그램이 디스크를 조작하는 특권 명령을 직접 실행하려고 한다. 어떻게 될까?</span></p>
+    <ol><li><button type="button"><span>명령이 그대로 실행된다</span></button></li><li><button type="button"><span>CPU가 모드 비트를 0으로 바꾸고 그 명령을 실행한다</span></button></li><li><button type="button"><span>장치 컨트롤러가 명령을 받아 거절한다</span></button></li><li><button type="button"><span>CPU가 명령을 실행하지 않고 커널로 넘긴다</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>4번.</b> 모드 비트가 1이라 CPU가 실행하지 않고 트랩을 건다. 넘겨받은 커널은 오류로 처리하고 보통 그 프로그램을 끝낸다. 디스크를 쓰려면 시스템 콜로 요청해야 한다.</p></details>
+  </li>
+    <li data-answer="2">
+    <p><span><code>read()</code>로 파일을 읽는 프로그램 A가 디스크를 기다린다. 이때 코어를 쓰는 것은?</span></p>
+    <ol><li><button type="button"><span>A의 다음 줄</span></button></li><li><button type="button"><span>실행할 준비가 된 다른 프로그램</span></button></li><li><button type="button"><span>디스크 컨트롤러</span></button></li><li><button type="button"><span>아무것도 없다</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>2번.</b> 커널은 디스크에 일을 시킨 다음 A를 실행 후보에서 빼고 준비된 다른 프로그램을 실행한다. 디스크 컨트롤러는 코어를 쓰지 않고 따로 움직인다.</p></details>
+  </li>
+  <li data-answer="3">
+    <p><span>누군가 훔친 비밀번호로 로그인해 그 사용자의 파일을 지웠다. 알맞은 설명은?</span></p>
+    <ol><li><button type="button"><span>보호 기능이 고장 나 접근을 막지 못했다</span></button></li><li><button type="button"><span>모드 비트가 잘못 바뀌었다</span></button></li><li><button type="button"><span>보호 기능은 정해진 대로 동작했고 보안이 뚫렸다</span></button></li><li><button type="button"><span>파일 시스템이 사용자를 구분하지 않는다</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>3번.</b> 시스템은 비밀번호가 맞으니 진짜 사용자로 보고 허락했다. 접근 규칙은 지켜졌지만 본인을 확인하는 단계가 뚫렸으므로 보안 문제다.</p></details>
+  </li>
+  <li data-answer="4">
+    <p><span>디스크 블록 800만 개가 저마다 쓰는 중인지 비었는지를 적으려고 한다. 가장 작게 적는 방법은?</span></p>
+    <ol><li><button type="button"><span>블록마다 4 byte 숫자를 적은 배열</span></button></li><li><button type="button"><span>빈 블록을 잇는 이중 연결 리스트</span></button></li><li><button type="button"><span>블록 번호를 키로 쓰는 해시 표</span></button></li><li><button type="button"><span>비트맵</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>4번.</b> 상태가 둘뿐이라 블록마다 1 bit면 된다. 800만 bit는 약 1 MB다. 4 byte 숫자를 쓰면 32 MB가 필요하다.</p></details>
+  </li>
+  <li data-answer="3">
+    <p><span>컴퓨터 한 대에서 Windows 가상 머신과 Linux 가상 머신을 함께 돌릴 수 있는 까닭은?</span></p>
+    <ol><li><button type="button"><span>두 운영체제가 커널 하나를 나눠 쓴다</span></button></li><li><button type="button"><span>VMM이 Linux 시스템 콜을 Windows 시스템 콜로 바꿔 준다</span></button></li><li><button type="button"><span>가상 머신마다 자기 커널이 있고 VMM이 하드웨어를 나눠 준다</span></button></li><li><button type="button"><span>컴퓨터에 CPU와 메모리가 두 벌 들어 있다</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>3번.</b> 가상 머신은 저마다 커널을 가지고 있어서 서로 다른 운영체제여도 된다. VMM은 시스템 콜을 바꾸지 않고 하드웨어를 여러 가상 머신에 나눠 준다.</p></details>
+  </li>
+  <li data-answer="1">
+    <p><span>ARM CPU용으로만 나온 프로그램을 x86-64 컴퓨터에서 실행하려고 한다. 필요한 것은?</span></p>
+    <ol><li><button type="button"><span>ARM 명령어를 번역해 실행하는 에뮬레이션</span></button></li><li><button type="button"><span>하드웨어를 나눠 주는 가상화</span></button></li><li><button type="button"><span>메모리를 더 늘리는 것</span></button></li><li><button type="button"><span>프로그램을 관리자 권한으로 실행하는 것</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>1번.</b> CPU가 알아듣는 명령어가 달라 번역해야 한다. 가상화는 같은 종류의 CPU에서 명령어를 그대로 실행하는 방법이라 이 문제를 풀지 못한다.</p></details>
+  </li>
+</ol></div>
+
+<h2>참고 자료</h2>
+<ul>
+  <li>Silberschatz, Galvin, Gagne, <em>Operating System Concepts</em> 10판 1장, <a href="https://www.os-book.com/OS10/slide-dir/index.html">공식 슬라이드</a></li>
+  <li>주니온TV TMItalk, 튜링 머신의 이해</li>
+</ul>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  // 버튼 묶음에서 하나만 선택된 상태로 둠
+  const choose = (list, index) => [...list].forEach((item, i) => item.setAttribute('aria-pressed', i === index));
+
+  // 단계 설명: 줄 어디를 눌러도 그 단계로 감. 줄 안의 링크와 주석은 원래대로 동작하고, 글자를 끌어 선택할 때는 넘어가지 않음
+  const stepList = (id, pick) => {
+    const items = [...$(id).children];
+    items.forEach((item, i) => {
+      const number = document.createElement('button');
+      number.type = 'button'; number.textContent = i + 1;
+      number.setAttribute('aria-label', `${i + 1}단계 ${item.querySelector('b').textContent}`);
+      item.prepend(number);
+      item.onclick = event => {
+        const inner = event.target.closest('a, button');
+        if ((!inner || inner === number) && !getSelection().toString()) pick(i);
+      };
+    });
+    return index => items.forEach((item, i) => { item.classList.toggle('on', i === index); item.firstChild.setAttribute('aria-pressed', i === index); });
+  };
+
+  // 블로그 상단 메뉴가 있으면 휴대폰에서 붙여 둔 그림을 그 아래에 둠
+  const head = document.querySelector('.site-header');
+  if (head) for (const item of document.querySelectorAll('#trip, #quiz')) item.style.setProperty('--head', `${head.offsetHeight}px`);
+
+  // 전체 지도: 번호와 설명을 함께 강조
+  const spots = [[7, 16.7], [18, 33.3], [30, 50], [42, 66.7], [57, 16.7], [57, 83.3], [72, 66.7], [89, 33.3]];
+  const markTrip = stepList('trip-steps', index => showStep(index));
+  const showStep = index => {
+    choose($('trip').querySelectorAll('button'), index);
+    markTrip(index);
+  };
+  spots.forEach(([x, y], i) => {
+    const dot = document.createElement('button');
+    dot.type = 'button'; dot.textContent = i + 1; dot.style.left = `${x}%`; dot.style.top = `${y}%`;
+    // 키보드와 화면 낭독기로는 아래 설명의 번호를 쓰므로 같은 버튼이 두 번 나오지 않게 함
+    dot.tabIndex = -1; dot.setAttribute('aria-hidden', 'true');
+    dot.onclick = () => showStep(i);
+    $('trip').append(dot);
+  });
+  showStep(0);
+
+  // 명령어 실행: 세 명령어를 가져오기, 풀기, 실행으로 나눠 상태를 미리 계산
+  const code = [['LOAD', 10], ['ADD', 11], ['STORE', 12]];
+  const start = { pc: 0, ir: '없음', acc: 0, mem: { 10: 2, 11: 3, 12: 0 }, on: [], say: '메모리 0~2번에는 명령어가, 10~12번에는 데이터가 들어 있음. 둘이 같은 메모리에 있는 것이 폰 노이만 구조' };
+  const states = [start];
+  code.forEach(([name, at], line) => {
+    let now = states.at(-1);
+    states.push(now = { ...now, pc: line + 1, ir: `${name} ${at}`, on: ['pc', 'ir', line], say: `가져오기: ${line}번 칸의 명령어를 IR에 담고 PC를 ${line + 1}${line === 2 ? '으로' : '로'} 옮김` });
+    const meaning = { LOAD: '값을 ACC로 가져오라', ADD: '값을 ACC에 더하라', STORE: '자리에 ACC의 값을 저장하라' }[name];
+    states.push(now = { ...now, on: ['ir'], say: `풀기: ${name} ${at}${at === 12 ? '는' : '은'} "${at}번 칸의 ${meaning}"는 뜻`.replace('칸의 자리에', '칸에') });
+    const mem = { ...now.mem }; let acc = now.acc;
+    if (name === 'LOAD') acc = mem[at]; else if (name === 'ADD') acc += mem[at]; else mem[at] = acc;
+    states.push({ ...now, acc, mem, on: ['acc', at], say: name === 'STORE' ? `실행: ACC의 ${acc}를 ${at}번 칸에 저장함. 2 + 3의 결과가 메모리에 남음` : `실행: ${at}번 칸의 ${mem[at]}을 ${name === 'LOAD' ? '가져와' : '더해'} ACC가 ${acc}가 됨`.replace('2을', '2를') });
+  });
+  let tick = 0;
+  const drawCpu = () => {
+    const now = states[tick], mark = key => now.on.includes(key) ? ' class="on"' : '';
+    $('regs').innerHTML = [['pc', 'PC'], ['ir', 'IR'], ['acc', 'ACC']].map(([key, name]) => `<div${mark(key)}><dt>${name}</dt><dd>${now[key]}</dd></div>`).join('');
+    $('mem').innerHTML = [...code.map(([name, at], i) => [i, `${name} ${at}`]), ...Object.entries(now.mem).map(([at, value]) => [Number(at), value])]
+      .map(([at, value]) => `<li${mark(at)}><span>${at}</span><b>${value}</b></li>`).join('');
+    $('cpu-say').textContent = now.say;
+    $('cpu-next').disabled = tick === states.length - 1;
+  };
+  $('cpu-next').onclick = () => { tick = Math.min(tick + 1, states.length - 1); drawCpu(); };
+  $('cpu-reset').onclick = () => { tick = 0; drawCpu(); };
+  drawCpu();
+
+  // 퀴즈: 한 문제씩 카드로 보여 주고, 누른 보기마다 결과를 적고, 정답을 모두 찾으면 풀이를 펼침
+  const quiz = $('quiz'), cards = [...quiz.querySelectorAll(':scope > ol > li')];
+  const dots = document.createElement('div'), foot = document.createElement('div');
+  dots.className = 'dots'; foot.className = 'ctrl';
+  foot.innerHTML = '<button type="button">이전</button><p aria-live="polite"></p><button type="button" class="go">다음</button>';
+  const [back, count, next] = foot.children;
+  let page = 0;
+  // 문제마다 상태를 화면에서 읽음: 틀린 보기를 누른 적이 있으면 wrong, 정답만 모두 찾았으면 right
+  const solved = card => card.querySelectorAll('.right').length === card.dataset.answer.split(',').length;
+  const stateOf = card => card.querySelector('.wrong') ? 'wrong' : solved(card) ? 'right' : '';
+  const drawQuiz = () => {
+    cards.forEach((card, i) => {
+      const dot = dots.children[i], state = stateOf(card);
+      card.classList.toggle('now', i === page); dot.className = state;
+      dot.toggleAttribute('aria-current', i === page);
+      dot.setAttribute('aria-label', `${i + 1}번 문제${{ right: ', 한 번에 맞힘', wrong: ', 틀린 적 있음' }[state] ?? ''}`);
+    });
+    const done = cards.filter(solved).length, clean = cards.filter(card => stateOf(card) === 'right').length;
+    count.textContent = done === cards.length ? `한 번에 맞힘 ${clean} / ${cards.length}` : `${page + 1} / ${cards.length}`;
+    back.disabled = page === 0;
+    next.textContent = done === cards.length && page === cards.length - 1 ? '다시 풀기' : '다음';
+    next.disabled = page === cards.length - 1 && done < cards.length;
+  };
+  const turn = index => {
+    page = index; drawQuiz();
+    // 풀이를 읽고 넘어가면 다음 문제의 첫 줄이 화면 위로 벗어나 있을 수 있음
+    if (quiz.getBoundingClientRect().top < (head?.offsetHeight ?? 0)) quiz.scrollIntoView();
+  };
+  cards.forEach((card, i) => {
+    const answers = card.dataset.answer.split(',').map(Number), dot = document.createElement('button');
+    dot.type = 'button'; dot.textContent = i + 1; dot.onclick = () => turn(i); dots.append(dot);
+    card.querySelectorAll(':scope > ol button').forEach((button, k) => {
+      button.onclick = () => {
+        if (button.className) return;
+        const right = answers.includes(k + 1), mark = document.createElement('b');
+        button.className = right ? 'right' : 'wrong';
+        mark.textContent = right ? '정답' : '오답'; mark.setAttribute('role', 'status');
+        button.append(mark);
+        if (solved(card)) card.querySelector('details').open = true;
+        drawQuiz();
+      };
+    });
+  });
+  back.onclick = () => turn(page - 1);
+  next.onclick = () => {
+    if (page < cards.length - 1) { turn(page + 1); return; }
+    for (const card of cards) {
+      card.querySelector('details').open = false;
+      card.querySelectorAll(':scope > ol button').forEach(button => { button.className = ''; button.querySelector('b')?.remove(); });
+    }
+    turn(0);
+  };
+  quiz.append(dots, foot); quiz.classList.add('card'); drawQuiz();
+
+  // DMA: 블록 크기만큼 늘어나는 인터럽트 횟수
+  const drawDma = () => {
+    const size = (2 ** $('dma-size').value).toLocaleString('ko-KR');
+    $('dma-label').textContent = `${size} byte`; $('dma-n').textContent = `${size}번`;
+  };
+  $('dma-size').oninput = drawDma; drawDma();
+
+  // 스케줄링: [실행, 입출력, 실행] 길이의 작업을 한 칸씩 계산
+  const jobs = { A: [3, 5, 2], B: [2, 4, 3], C: [6] };
+  const modes = [
+    ['하나씩', { alone: true }, 'A가 입출력을 기다리는 동안에도 CPU는 A에 묶여 있음. 빗금 친 시간만큼 CPU가 쉼'],
+    ['멀티프로그래밍', {}, 'A가 기다리기 시작하면 바로 B로, B가 기다리면 C로 넘어감. 쉬는 시간이 사라졌지만 C가 계산을 마칠 때까지 A와 B는 차례를 기다림'],
+    ['멀티태스킹', { slice: 1 }, '기다리는 일이 없어도 한 칸마다 작업을 바꿈. 세 작업이 모두 일찍 시작해서 사용자는 셋이 함께 도는 것처럼 느낌'],
+    ['코어 2개', { slice: 1, cores: 2 }, '두 작업의 실행 칸이 같은 시각에 겹침. 번갈아 실행하는 것과 달리 실제로 동시에 실행됨'],
+  ];
+  const run = ({ alone, slice = Infinity, cores = 1 }) => {
+    const all = Object.entries(jobs).map(([name, parts]) => ({ name, parts: [...parts], log: [], used: 0 }));
+    let ready = [...all], io = [], cpu = [], time = 0, busy = 0;
+    while (all.some(job => job.parts.length) && time < 99) {
+      // 혼자 실행할 때는 기다리는 작업이 끝나기 전에 다음 작업을 시작하지 않음
+      while (cpu.length < cores && ready.length && !(alone && io.length)) { const job = ready.shift(); job.used = 0; cpu.push(job); }
+      for (const job of all) job.log.push(cpu.includes(job) ? 'user' : io.includes(job) ? 'wait' : 'none');
+      busy += cpu.length; time++;
+      const back = [], keep = [], sleep = [];
+      for (const job of io) if (--job.parts[0] === 0) { job.parts.shift(); back.push(job); } else keep.push(job);
+      const stay = [];
+      for (const job of cpu) {
+        job.used++;
+        if (--job.parts[0] === 0) { job.parts.shift(); if (job.parts.length) sleep.push(job); }
+        else if (job.used >= slice) back.push(job); else stay.push(job);
+      }
+      io = [...keep, ...sleep]; cpu = stay;
+      // 혼자 실행할 때는 돌아온 작업이 다음 작업보다 먼저
+      ready = alone ? [...back, ...ready] : [...ready, ...back];
+    }
+    return { all, time, use: Math.round(busy / (time * cores) * 100) };
+  };
+  const longest = Math.max(...modes.map(([, option]) => run(option).time));
+  const drawSched = index => {
+    const { all, time, use } = run(modes[index][1]);
+    choose($('sched-modes').children, index);
+    $('sched').innerHTML = all.map(({ name, log }) => `<span>작업 ${name}</span><div class="track">${Array.from({ length: longest }, (_, i) => `<i class="${log[i] ?? 'none'}"></i>`).join('')}</div>`).join('');
+    $('sched-end').textContent = `${time}칸`; $('sched-use').textContent = `${use}%`;
+    $('sched-first').textContent = `${all[2].log.indexOf('user') + 1}칸째`;
+    $('sched-say').textContent = modes[index][2];
+  };
+  modes.forEach(([name], i) => {
+    const item = document.createElement('button');
+    item.type = 'button'; item.textContent = name; item.onclick = () => drawSched(i);
+    $('sched-modes').append(item);
+  });
+  drawSched(0);
+
+  // 이중 모드: 하려는 일마다 모드 비트가 바뀌는 순서
+  const acts = [
+    ['더하기 계산', [['user', 1, '프로그램이 덧셈 명령을 실행함'], ['user', 1, '일반 명령이라 CPU가 바로 처리하고 다음 줄로 넘어감']]],
+    ['read() 부르기', [['user', 1, '프로그램이 시스템 콜을 부름'], ['os', 0, '트랩이 걸려 커널로 넘어감'], ['os', 0, '커널이 요청을 확인하고 대신 파일을 읽음'], ['user', 1, '프로그램으로 돌아와 이어서 실행함']]],
+    ['디스크 직접 조작', [['user', 1, '프로그램이 디스크를 조작하는 특권 명령을 실행하려 함'], ['hw', 1, '사용자 모드라 CPU가 실행하지 않고 트랩을 걺'], ['os', 0, '커널이 넘겨받아 오류로 처리함. 보통 그 프로그램을 끝냄']]],
+  ];
+  const drawMode = index => {
+    choose($('mode-acts').children, index);
+    $('mode-flow').innerHTML = acts[index][1].map(([who, bit, text]) => `<li class="${who}"><b>${bit}</b><span class="cell" style="text-align:left;padding-inline:12px">${text}</span></li>`).join('');
+  };
+  acts.forEach(([name], i) => {
+    const item = document.createElement('button');
+    item.type = 'button'; item.textContent = name; item.onclick = () => drawMode(i);
+    $('mode-acts').append(item);
+  });
+  drawMode(1);
+
+  // 암기 주석은 글 끝으로 가지 않고 그 자리에 설명을 띄움
+  for (const mark of document.querySelectorAll('sup > a[aria-label^="주석 ⚙️"]'))
+    mark.addEventListener('click', event => { event.preventDefault(); mark.focus({ preventScroll: true }); });
+
+  // 글 끝의 주석 목록을 접고, 본문의 주석 번호를 누르면 펼쳐서 그 주석으로 감. 목록은 이 스크립트 뒤에 있어 다 읽은 다음에 접음
+  const foldNotes = () => {
+    const notes = document.querySelector('.ken-annotations > ol');
+    if (!notes) return;
+    const fold = document.createElement('details');
+    fold.innerHTML = `<summary style="font-size:16px">주석 ${notes.children.length}개</summary>`;
+    notes.style.cssText = 'display:grid; grid-template-columns:minmax(0, 1fr); gap:6px; margin:12px 0 0; padding:0; list-style:none';
+    notes.parentElement.replaceChildren(fold);
+    fold.append(notes);
+    for (const link of document.querySelectorAll('.ken-annotation-ref > a'))
+      link.addEventListener('click', event => { if (!event.defaultPrevented) fold.open = true; });
+    const target = location.hash.startsWith('#annotation-') && document.getElementById(location.hash.slice(1));
+    if (target && fold.contains(target)) { fold.open = true; target.scrollIntoView(); }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', foldNotes);
+  else foldNotes();
+}
+</script>

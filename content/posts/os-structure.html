@@ -1,0 +1,1026 @@
+---
+title: 운영체제의 구조
+summary: 시스템 콜과 API, 링커와 로더, 커널의 구조, 부팅, 디버깅까지 운영체제가 어떻게 짜여 있는지 정리했다.
+date: 2026-12-26
+status: published
+series: operating-system
+order: 2
+tags: [운영체제]
+---
+<style>
+/* 색의 뜻: 회색은 사용자 프로그램, 갈색은 커널, 옅은 회색은 하드웨어. 글 전체에서 같게 쓰고 테두리는 한 색만 씀
+   색은 Radix Colors의 sand와 bronze, 테두리 그림은 DoodleCSS(MIT, (c) 2021 Chris McCormick) */
+.box { --paper:#f9f9f8; --text:#21201c; --line:#3c3c3c; --user:#cfceca; --os:#c2a499; --hw:#e9e8e6; --box-line:url(data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22120.1%22%20height=%2261.3%22%20viewBox=%220%200%20112.6%2057.5%22%3E%3Cpath%20fill=%22none%22%20stroke=%22%233c3c3c%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20stroke-width=%223%22%20d=%22M15.5%202h16.7c5%20.2%2012.7%201%2019.1.7%204.3.5%208.6-.3%2013%20.3%206.1%200%2012.3-1%2018.4-.7%205.9.4%2010.1.5%2017.6.4%207.4-.5%2010.7%200%2010.2%207.3q-.3%209-.1%2016c0%208.7%201.3%2025-.6%2027.6-3%203.8-10%201-14.3%201.2-4-.2-9.6%201-13.5%200-5-.7-8.3.7-13.2.3-5%200-9.7-.8-14.5.3a64%2064%200%200%201-19.2-.5c-5.9-.9-10%200-15.9-.1-4.7%200-15%201.8-16.6%200S2.2%2043%202.2%2039.1c-.4-9.2-.5-15.6.1-24.8.1-1.6-1.1-8.4%200-10.2C4.7.5%2011.6%202.5%2015.5%202%22/%3E%3C/svg%3E); --frame-line:url(data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22263.1%22%20height=%22140.1%22%20viewBox=%220%200%20246.7%20131.3%22%3E%3Cg%20fill=%22none%22%20stroke=%22%233c3c3c%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20stroke-width=%223%22%3E%3Cpath%20d=%22M2.1%2021.6c-.2%2012.5%202%2025%20.9%2037.4q-.5%2012.3.1%2024.4c0%2012.7-.7%2024.4.1%2037.1%203.3%205.8%2010.1%207.6%2016%208.2%204.6%200%209.1-.7%2013.7%200%206.8.8%2014%201.4%2020.8.7%208.3-.5%2013.7-.1%2022%200l7.2-.5%22/%3E%3Cpath%20d=%22M82.1%20129c14.3-.7%2028.6-.3%2043-.4%2014-.8%2028.2%201%2042.2-.6%2013.3-1%2026.7.2%2040.1-.5%207.2-.7%2014.4.2%2021.6-.4%206.8-.5%2011.8-.2%2013.2-6q.3-7.3%201.2-14.5m0-.2q.5-10.5%201.4-21c.7-10.6-.4-21.2-.7-31.8q-1.1-20.2-1-40.6c1.7-7.4-4.3-12.8-11.5-11l-24.5%201.5c-6%20.9-12-.1-18%20.3-6.5-.4-13.1-1.6-19.6%200-10.7.5-21.3-1-32-.5-8.6.1-17.1%201-25.7%200h-5m-.2.1c-8.3-.1-16.6%200-24.9-1.3-11.5-.8-23%201.4-34.6%201.4q-12.2.3-24.4-.5c-6-.3-12-1.2-18-1.1-3.8%201.8-3%206.9-3%2010.4q0%204.5.4%208.8%22/%3E%3C/g%3E%3C/svg%3E); --ring-line:url(data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%2239.9%22%20height=%2239.9%22%20viewBox=%220%200%2039.9%2039.9%22%3E%3Cpath%20fill=%22none%22%20stroke=%22%233c3c3c%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20stroke-width=%223%22%20d=%22M12.2%201.8c-2%20.7-6.4%202.9-7.4%204.9-2.4%204-2.4%207.4-2.8%2012.8%200%204.7%200%208.2%202.7%2012.1%203.1%204.6%208.8%206.6%2014.1%206.8a19%2019%200%200%200%2012.3-2.6c2.1-1.3%204.2-3.1%205-5.7%201.2-3.7%201.4-5.7%201.8-9.6a23%2023%200%200%200-3.1-12%2020%2020%200%200%200-6.5-5.3c-3.1-1.6-7-1.2-10.4-1.4-2.9-.3-7.4-.2-9.8%201.9%22/%3E%3C/svg%3E); }
+:root[data-theme="dark"] .box { --paper:#191918; --text:#eeeeec; --line:#b5b3ad; --user:#494844; --os:#6f5f58; --hw:#2a2a28; --box-line:url(data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22120.1%22%20height=%2261.3%22%20viewBox=%220%200%20112.6%2057.5%22%3E%3Cpath%20fill=%22none%22%20stroke=%22%23b5b3ad%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20stroke-width=%223%22%20d=%22M15.5%202h16.7c5%20.2%2012.7%201%2019.1.7%204.3.5%208.6-.3%2013%20.3%206.1%200%2012.3-1%2018.4-.7%205.9.4%2010.1.5%2017.6.4%207.4-.5%2010.7%200%2010.2%207.3q-.3%209-.1%2016c0%208.7%201.3%2025-.6%2027.6-3%203.8-10%201-14.3%201.2-4-.2-9.6%201-13.5%200-5-.7-8.3.7-13.2.3-5%200-9.7-.8-14.5.3a64%2064%200%200%201-19.2-.5c-5.9-.9-10%200-15.9-.1-4.7%200-15%201.8-16.6%200S2.2%2043%202.2%2039.1c-.4-9.2-.5-15.6.1-24.8.1-1.6-1.1-8.4%200-10.2C4.7.5%2011.6%202.5%2015.5%202%22/%3E%3C/svg%3E); --frame-line:url(data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22263.1%22%20height=%22140.1%22%20viewBox=%220%200%20246.7%20131.3%22%3E%3Cg%20fill=%22none%22%20stroke=%22%23b5b3ad%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20stroke-width=%223%22%3E%3Cpath%20d=%22M2.1%2021.6c-.2%2012.5%202%2025%20.9%2037.4q-.5%2012.3.1%2024.4c0%2012.7-.7%2024.4.1%2037.1%203.3%205.8%2010.1%207.6%2016%208.2%204.6%200%209.1-.7%2013.7%200%206.8.8%2014%201.4%2020.8.7%208.3-.5%2013.7-.1%2022%200l7.2-.5%22/%3E%3Cpath%20d=%22M82.1%20129c14.3-.7%2028.6-.3%2043-.4%2014-.8%2028.2%201%2042.2-.6%2013.3-1%2026.7.2%2040.1-.5%207.2-.7%2014.4.2%2021.6-.4%206.8-.5%2011.8-.2%2013.2-6q.3-7.3%201.2-14.5m0-.2q.5-10.5%201.4-21c.7-10.6-.4-21.2-.7-31.8q-1.1-20.2-1-40.6c1.7-7.4-4.3-12.8-11.5-11l-24.5%201.5c-6%20.9-12-.1-18%20.3-6.5-.4-13.1-1.6-19.6%200-10.7.5-21.3-1-32-.5-8.6.1-17.1%201-25.7%200h-5m-.2.1c-8.3-.1-16.6%200-24.9-1.3-11.5-.8-23%201.4-34.6%201.4q-12.2.3-24.4-.5c-6-.3-12-1.2-18-1.1-3.8%201.8-3%206.9-3%2010.4q0%204.5.4%208.8%22/%3E%3C/g%3E%3C/svg%3E); --ring-line:url(data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%2239.9%22%20height=%2239.9%22%20viewBox=%220%200%2039.9%2039.9%22%3E%3Cpath%20fill=%22none%22%20stroke=%22%23b5b3ad%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20stroke-width=%223%22%20d=%22M12.2%201.8c-2%20.7-6.4%202.9-7.4%204.9-2.4%204-2.4%207.4-2.8%2012.8%200%204.7%200%208.2%202.7%2012.1%203.1%204.6%208.8%206.6%2014.1%206.8a19%2019%200%200%200%2012.3-2.6c2.1-1.3%204.2-3.1%205-5.7%201.2-3.7%201.4-5.7%201.8-9.6a23%2023%200%200%200-3.1-12%2020%2020%200%200%200-6.5-5.3c-3.1-1.6-7-1.2-10.4-1.4-2.9-.3-7.4-.2-9.8%201.9%22/%3E%3C/svg%3E); }
+.box { --text2:color-mix(in srgb, var(--text) 76%, var(--paper)); --muted:color-mix(in srgb, var(--text) 68%, var(--paper)); --faint:color-mix(in srgb, var(--line) 45%, var(--paper)); --c:var(--paper); }
+.user { --c:var(--user); } .os { --c:var(--os); } .hw { --c:var(--hw); } .none { --c:var(--paper); }
+
+/* 정의: 절 첫머리의 세로 막대 인용 블록 */
+.def { margin:16px 0 22px; padding:2px 0 2px 18px; border-left:3px solid var(--text); border-radius:0; background:none; color:var(--text); font-size:17px; line-height:1.75; }
+.def p { margin:0; } .def p + p { margin-top:8px; }
+/* 절 안의 작은 제목과 들여쓴 목록, :where로 우선순위를 낮춰 그림과 퀴즈의 목록은 건드리지 않음 */
+h4 { margin:32px 0 6px; font-size:19px; line-height:1.5; }
+:is(ul,ol):where(:not([class],[id])) { margin:12px 0 18px; padding-left:26px; } h4 + :is(ul,ol) { margin-top:0; }
+li > :is(ul,ol):where(:not([class],[id])) { margin:0; padding-left:24px; }
+:is(ul,ol):where(:not([class],[id])) > li { margin:5px 0; } :is(ul,ol):where(:not([class],[id])) > li::marker { color:var(--muted); }
+/* 색 블록: 목록으로 끊으면 까닭이 이어지지 않는 문장만 넣음 */
+.tint { margin:18px 0; padding:14px 18px; border-radius:8px; background:color-mix(in srgb, #c2a499 26%, var(--card)); font-size:16px; line-height:1.75; }
+.tint code { background:color-mix(in srgb, var(--text) 8%, transparent)!important; color:inherit!important; }
+/* 주의할 점: 이모지는 여기서 붙이므로 본문에 쓰지 않음 */
+.callout { position:relative; margin:20px 0; padding:14px 18px 14px 52px; border-radius:8px; background:color-mix(in srgb, #e0a100 16%, var(--card)); font-size:16px; line-height:1.75; }
+.callout::before { content:"⚠️"; position:absolute; left:18px; font-size:19px; line-height:1.5; }
+.callout strong { display:block; }
+/* 그림과 눌러 보는 상자의 공통 틀 */
+figure { margin:26px 0; }
+.box { padding:18px; color:var(--text); }
+/* 손그림 테두리: 두께를 border-image-width로만 주어 배치는 밀리지 않음, 채움은 선 안쪽까지만 칠함 */
+.box, .cell, .bus, .track, .ctrl button, #boot .place, #cpu dl div, #cpu li { border:2px solid transparent; border-image:var(--box-line) 10 / 9px stretch; background:linear-gradient(var(--fill, var(--c)), var(--fill, var(--c))) center / calc(100% - 6px) calc(100% - 6px) no-repeat; }
+.box { --fill:var(--paper); border-image:var(--frame-line) 10 / 12px stretch; } .box > * { --fill:initial; }
+/* 짧은 말에만 손글씨를 씀 */
+.box :is(.box-title,.name,.cell,.place,.bus,.edge,.hop,.lane,.track i,.time > span,.key,.ctrl button,label,text), #trip button, .dots button { font-family:LeeSeoyun,var(--font-sans),sans-serif; font-weight:400; }
+.box :is(.cell,.place) :is(b,small,code) { color:inherit; font-family:inherit; font-weight:400; }
+.box a { color:var(--text); } .box code { background:color-mix(in srgb, var(--text) 9%, transparent)!important; color:inherit!important; }
+.box > * { min-width:0; }
+.box-title { margin:0 0 14px; font-size:23px; line-height:1.4; }
+.box-title b { margin-right:4px; color:var(--muted); font-weight:400; }
+.box-title span { display:block; color:var(--muted); font-family:var(--font-sans),sans-serif; font-size:14px; line-height:1.6; }
+.say { min-height:1.7em; margin:14px 0 0; font-size:15px; line-height:1.7; }
+figcaption { margin-top:8px; color:var(--muted); text-align:left; line-height:1.6; }
+.callout code { background:var(--card)!important; }
+
+/* 칸 하나: 뜻에 맞는 색으로 채움, .line은 채우지 않은 같은 종류 */
+.cell { padding:10px 8px; color:var(--text); font-size:19px; line-height:1.25; text-align:center; }
+.cell small { display:block; font-size:17px; } .cell code { font-size:17px; }
+.row { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:8px; }
+.stack { display:grid; gap:8px; }
+.pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px; }
+.pair h4, .pair .name { margin:0 0 10px; font-size:20px; line-height:1.4; }
+.bus { height:30px; font-size:17px; line-height:26px; text-align:center; }
+.edge { display:flex; align-items:center; gap:10px; color:var(--text2); font-size:17px; line-height:1.3; }
+.edge::before, .edge::after { content:""; flex:1; border-top:2px dashed var(--faint); }
+
+.hop { display:grid; grid-template-columns:minmax(0,4fr) minmax(0,1fr); margin:0; color:var(--text2); font-size:17px; line-height:1.3; text-align:center; } .hop code { font-family:inherit; font-size:inherit; white-space:nowrap; }
+
+.hop:has(> :only-child) { grid-template-columns:1fr; }
+.pair.split { gap:48px; } .pair.split .net { max-width:380px; font-size:18px; } .pair.split > :last-child { position:relative; } .pair.split > :last-child::before { content:""; position:absolute; inset:0 auto 0 -25px; border-left:2px dashed var(--line); } @media (max-width:600px) { .pair.split { gap:36px; } .pair.split .net { font-size:20px; } .pair.split > :last-child::before { inset:-19px 0 auto; border:0; border-top:2px dashed var(--line); } }
+#kernels .start { text-anchor:start; }
+#build .edge { margin:0; } #build .hop { margin-block:-2px; }
+
+/* 암기 주석: 대괄호와 이름을 숨기고 톱니바퀴만 보임 */
+sup > a[aria-label^="주석 ⚙️"] { display:inline-block; padding:0 4px; font-size:0; text-decoration:none; } sup > a[aria-label^="주석 ⚙️"]::before { content:"⚙️"; font-size:17px; line-height:1.3; }
+
+/* 버튼 */
+.ctrl { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+.ctrl button { min-height:44px; padding:8px 15px; color:var(--text); font-size:19px; line-height:1.25; cursor:pointer; }
+.ctrl button:hover { --fill:var(--hw); }
+.ctrl button[aria-pressed="true"], .ctrl .go { --fill:var(--text); color:var(--paper); }
+.ctrl button:disabled { opacity:.45; cursor:default; }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline:3px solid var(--text); outline-offset:2px; }
+
+/* 시간 막대 */
+.time { display:grid; grid-template-columns:62px minmax(0,1fr); gap:8px 10px; align-items:center; }
+.time > span { font-size:19px; line-height:1.25; }
+.track { display:flex; height:44px; padding:2px 3px; overflow:hidden; }
+.track i { flex:1 1 0; min-width:0; overflow:hidden; color:var(--text); font-size:19px; font-style:normal; line-height:36px; text-align:center; white-space:nowrap; background:var(--c); }
+.track i.none { background:none; color:var(--muted); }
+.track i.wait { background:repeating-linear-gradient(135deg, transparent 0 5px, var(--faint) 5px 7px); }
+.key { display:flex; flex-wrap:wrap; gap:4px 16px; margin:12px 0 0; color:var(--text2); font-size:17px; }
+.key span::before { content:""; display:inline-block; width:12px; height:12px; margin-right:6px; border:1px solid var(--faint); border-radius:3px; vertical-align:-1px; background:var(--c); }
+.key .wait::before { background:repeating-linear-gradient(135deg, transparent 0 3px, var(--faint) 3px 5px); }
+
+/* 전체 지도 */
+.dots button { position:relative; }
+/* 단계 설명: 줄 전체를 눌러 고르고, 번호는 키보드로도 누를 수 있는 버튼 */
+.steps { margin:16px 0 0; padding:0; list-style:none; font-size:15px; line-height:1.65; }
+.steps li { cursor:pointer; display:grid; grid-template-columns:24px minmax(0,1fr); gap:0 6px; padding:8px 10px; border-radius:7px; }
+.steps li > button { align-self:start; padding:0; border:0; background:none; color:inherit; font:inherit; font-weight:700; text-align:left; cursor:pointer; }
+@media (hover:hover) { .steps li:hover { background:color-mix(in srgb, var(--hw) 55%, var(--paper)); } }
+.steps li.on { background:var(--hw); }
+
+/* 부팅 */
+#boot .place { display:grid; grid-template-rows:auto 1fr; gap:8px; padding:10px 5px 5px; font-size:19px; line-height:1.25; text-align:center; }
+#boot .place.on { border-image-width:15px; }
+#boot .place .cell { display:grid; align-content:center; min-height:64px; padding-inline:2px; }
+#boot .empty { opacity:.6; }
+
+/* 명령어 실행 */
+#cpu { align-items:start; }
+#cpu dl, #cpu ol { display:grid; gap:5px; margin:0; padding:0; list-style:none; }
+#cpu dl div, #cpu li { display:flex; justify-content:space-between; gap:8px; padding:7px 12px; font-size:15px; line-height:1.5; }
+#cpu dt, #cpu li span { color:var(--muted); }
+#cpu dd { margin:0; } #cpu dd, #cpu li b { font-family:var(--font-mono),monospace; font-weight:600; }
+#cpu dl .on, #cpu li.on { --fill:var(--user); }
+
+/* 저장장치 계층 */
+.tower { display:grid; gap:5px; }
+.tower div { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:12px; align-items:center; font-size:14px; line-height:1.4; }
+.tower div > :first-child { justify-self:center; width:var(--w); padding-inline:2px; }
+.tower .edge { display:flex; margin:3px 0; font-size:17px; }
+.tower em { color:var(--text2); font-style:normal; } .tower em b { display:block; color:var(--text); font-size:16px; }
+
+/* 퀴즈: 보기 한 줄이 버튼 하나, 누른 보기에는 색과 함께 글자로도 결과를 적음 */
+.quiz { margin:18px 0 26px; scroll-margin-top:calc(var(--head, 0px) + 12px); }
+.quiz ol { margin:0; padding:0; list-style:none; } .quiz li { margin:0; }
+.quiz > ol { counter-reset:quiz; } .quiz > ol > li { counter-increment:quiz; } .quiz > ol > li + li { margin-top:22px; }
+.quiz > ol > li > p { display:grid; grid-template-columns:32px minmax(0,1fr); margin:0 0 8px; font-weight:700; line-height:1.65; } .quiz > ol > li > p::before { content:counter(quiz) "."; }
+.quiz ol ol { counter-reset:option; } .quiz ol ol li { counter-increment:option; }
+.quiz ol ol button { display:flex; gap:10px; width:100%; min-height:44px; align-items:center; padding:8px 10px; border:0; border-radius:7px; background:none; color:var(--text); font:inherit; font-size:16px; line-height:1.5; text-align:left; cursor:pointer; }
+.quiz ol ol button::before { content:counter(option) ")"; flex:none; align-self:start; } .quiz ol ol button b { flex:none; margin-left:auto; font-size:15px; }
+@media (hover:hover) { .quiz ol ol button:hover { background:color-mix(in srgb, var(--hw) 55%, var(--paper)); } }
+.quiz ol ol button.right { background:var(--os); } .quiz ol ol button.wrong { background:var(--hw); }
+.quiz details { margin:8px 0 0; padding:0 10px; border:0; background:none; font-size:15px; } .quiz details p { margin:6px 0 0; }
+/* 카드: 모든 문제를 한 자리에 겹쳐 두고 하나만 보임, 가장 긴 문제에 높이가 맞아 아래 번호가 움직이지 않음 */
+.quiz.card > ol { display:grid; grid-template-columns:minmax(0,1fr); } .quiz.card > ol > li { grid-area:1 / 1; margin:0; } .quiz.card > ol > li:not(.now) { visibility:hidden; } .quiz.card > ol > li:not(.now) details p { display:none; }
+.quiz .dots { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:16px; padding-top:18px; border-top:2px dashed var(--faint); }
+.quiz .ctrl { flex-wrap:nowrap; align-items:center; justify-content:space-between; } .quiz .ctrl button { flex:none; } .quiz .ctrl p { margin:0; font-size:15px; line-height:1.4; text-align:center; }
+.quiz .dots .right { background:var(--os); } .quiz .dots .wrong { background:var(--user); }
+
+input[type="range"] { width:100%; height:44px; margin:0; accent-color:var(--text); }
+.big { display:block; font-size:26px; line-height:1.3; font-variant-numeric:tabular-nums; }
+.net { display:block; width:100%; max-width:320px; height:auto; margin:auto; font-size:20px; }
+.net path { fill:none; stroke:var(--line); stroke-width:2.4; stroke-linecap:round; } .net circle, .net rect { fill:var(--c); stroke:var(--line); stroke-width:2.4; } .net .data { stroke-width:4.5; } .net .sign { stroke-dasharray:5 5; } .net text { fill:var(--text); text-anchor:middle; }
+td code { overflow-wrap:normal; white-space:nowrap; }
+/* 휴대폰에서는 아래 설명을 눌러도 바뀌는 그림이 보이게 위에 붙여 둠 */
+@media (max-width:600px) and (min-height:600px) {
+  #trip, #boot { position:sticky; top:var(--head, 0px); z-index:1; box-shadow:0 0 0 6px var(--paper); background:var(--paper); }
+}
+@media (max-width:600px) {
+  .box { padding:14px 12px; }
+  .pair { grid-template-columns:minmax(0,1fr); }
+  #cpu { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .cell, #boot .place, .track i { font-size:15.2px; } .cell { padding-inline:4px; } .cell small, .cell code { font-size:14.4px; } #boot .place .cell { padding-inline:0; }
+  .say { min-height:5.1em; }
+  .big { font-size:21px; }
+}
+</style>
+
+<h2>학습 목표</h2>
+<ul>
+  <li>API 함수, 시스템 콜, 커널 코드가 불리는 순서를 설명할 수 있음</li>
+  <li>소스 파일이 링커와 로더를 거쳐 프로세스가 되는 과정을 말할 수 있음</li>
+  <li>실행 파일을 다른 운영체제로 옮기면 실행되지 않는 이유를 설명할 수 있음</li>
+  <li>정책과 메커니즘을 구분할 수 있음</li>
+  <li>모놀리식 커널, 마이크로커널, 모듈의 장단점을 비교할 수 있음</li>
+  <li>전원을 켠 뒤 커널이 실행되기까지의 순서를 말할 수 있음</li>
+  <li>느려지거나 멈춘 프로그램을 조사할 때 쓸 도구를 고를 수 있음</li>
+</ul>
+
+<h2>TL;DR</h2>
+<ul>
+  <li>프로그램은 API 함수를 부르고, 라이브러리가 그 안에서 번호로 시스템 콜을 부름</li>
+  <li>링커는 따로 컴파일한 파일을 합쳐 실행 파일을 만들고, 로더는 실행 파일을 메모리에 올림</li>
+  <li>실행 파일의 형식, CPU 명령어, 시스템 콜이 운영체제마다 달라서 실행 파일은 그대로 옮겨 쓸 수 없음</li>
+  <li>커널의 기능을 한 공간에 두면 빠르고, 나눠 두면 한 부분의 오류가 퍼지지 않음. 실제 운영체제는 둘을 섞음</li>
+  <li>전원을 켜면 ROM의 부트스트랩 프로그램이 커널을 메모리에 올림</li>
+  <li>운영체제는 로그, 덤프, 카운터, 추적으로 실행 중에 일어난 일을 보여 줌</li>
+</ul>
+
+<h2>1. 운영체제를 쓰는 방법</h2>
+<div class="tint">운영체제가 하는 일을 사용자는 화면으로, 프로그램은 함수로 만난다. 사용자가 만나는 쪽부터 본다.</div>
+<h3>(1) 운영체제 서비스</h3>
+<ul>
+  <li>사진 앱이 사진을 저장할 때 쓰는 서비스
+    <ul>
+      <li>프로그램 실행: 앱을 메모리에 올려 실행함</li>
+      <li>입출력: 카메라 센서에서 값을 읽음</li>
+      <li>파일 시스템: 사진 파일을 만들고 씀</li>
+      <li>통신: 사진을 네트워크로 보냄</li>
+    </ul>
+  </li>
+</ul>
+<table>
+  <thead><tr><th>누구를 위한 서비스인가</th><th>서비스</th></tr></thead>
+  <tbody>
+    <tr><td>사용자와 프로그램</td><td>사용자 인터페이스, 프로그램 실행, 입출력, 파일 시스템, 통신, 오류 탐지</td></tr>
+    <tr><td>시스템 전체</td><td>자원 할당, 사용 기록, 보호와 보안</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li>오류가 나면 피해가 퍼지는 범위에 맞춰 처리함
+    <ul>
+      <li>네트워크가 끊김: 오류 값을 돌려주고 프로그램에 맡김</li>
+      <li>쓸 수 없는 메모리를 건드림: 그 프로그램을 끝냄</li>
+      <li>메모리 하드웨어 고장: 시스템 전체를 멈춤</li>
+    </ul>
+  </li>
+</ul>
+
+<h3 id="shell">(2) 셸과 사용자 인터페이스</h3>
+<blockquote class="def">
+  <p><b>셸</b>(shell)은 사용자가 입력한 명령을 읽고 실행하는 프로그램</p>
+</blockquote>
+<h4>운영체제를 쓰는 방법</h4>
+<ul>
+  <li><b>CLI</b>(command-line interface): 셸에 명령을 글자로 입력함
+    <ul>
+      <li>셸의 종류: <code>sh</code>, <code>bash</code>, <code>zsh</code></li>
+      <li>같은 일을 되풀이하기 쉬움. 예: 서버 50대에 같은 설정 넣기</li>
+    </ul>
+  </li>
+  <li><b>GUI</b>(graphical user interface): 아이콘과 창을 눌러 시킴
+    <ul>
+      <li>처음 쓰는 기능도 메뉴에서 찾을 수 있음</li>
+    </ul>
+  </li>
+  <li><b>터치스크린</b>: 손가락 동작으로 시킴</li>
+</ul>
+<h4>셸이 명령을 실행하는 방법</h4>
+<ul>
+  <li>셸 안에 든 명령과 따로 있는 명령의 차이
+    <ul>
+      <li>셸 안에 든 명령: 셸이 직접 처리함. 예: <code>cd</code></li>
+      <li>따로 있는 명령: 이름이 같은 실행 파일을 찾아 새 프로세스로 실행함. 예: <code>ls</code>, <code>grep</code></li>
+    </ul>
+  </li>
+  <li>새 명령을 만들 때 셸을 고칠 필요가 없음
+    <ul>
+      <li>실행 파일을 만들어 정해진 폴더에 두면 셸이 이름으로 찾음</li>
+    </ul>
+  </li>
+  <li><code>cd</code>가 셸 안에 있는 이유
+    <ul>
+      <li>현재 폴더는 프로세스마다 따로 있음</li>
+      <li>새 프로세스가 폴더를 바꾸면 자기 폴더만 바뀌고 끝남. 셸의 폴더는 그대로임</li>
+    </ul>
+  </li>
+  <li><b>셸 스크립트</b>: 명령을 적어 둔 파일. 셸이 위에서부터 차례로 실행함</li>
+</ul>
+<div class="callout"><strong>셸은 커널이 아니다</strong>요즘 셸은 보통 사용자 모드에서 실행되는 프로그램이다. 그래서 <code>bash</code>를 쓰다가 <code>zsh</code>로 바꿔도 커널은 그대로다. 커널 안에 명령 해석기를 둔 운영체제도 있다.</div>
+
+<h2>2. 시스템 콜</h2>
+<div class="tint">사용자 모드의 프로그램은 파일이나 화면을 직접 다룰 수 없다. 그래서 커널에 요청한다. 이 장은 그 요청이 코드의 함수에서 커널까지 가는 과정을 따라간다.</div>
+<h3 id="syscall">(1) 시스템 콜과 API</h3>
+<blockquote class="def">
+  <p><b>시스템 콜</b>(system call)은 프로그램이 번호로 불러 쓰는 커널의 함수</p>
+  <p><b>API</b>(application programming interface)는 프로그램이 부를 수 있는 함수의 이름, 매개변수, 반환값을 정한 약속<ken-note name="⚙️ 암기"><b>시스템 콜과 API: 누가 부르고, 어디서 실행되나?</b> <i style="display:block; font-style:normal">API: 프로그래머가 부르는 함수의 이름, 인자, 결과를 정한 약속. 실제 코드는 사용자 모드의 라이브러리(libc)에 있다.</i> <i style="display:block; font-style:normal">시스템 콜: 커널이 정해 둔 함수. 이름이 아니라 번호로 부르고 커널 모드에서 실행된다.</i> <i style="display:block; font-style:normal">순서: <code>write()</code> 호출, libc가 번호와 인자를 레지스터에 넣음, 커널 모드로 바뀜, 커널이 표에서 번호로 함수를 찾아 실행, 결과를 돌려줌.</i> <i style="display:block; font-style:normal">API를 쓰는 까닭: 같은 API를 지원하는 시스템에서는 다시 컴파일해 쓸 수 있고, 번호와 레지스터 규칙을 몰라도 된다.</i></ken-note></p>
+</blockquote>
+<h4>API를 거쳐 부르는 이유</h4>
+<ul>
+  <li>프로그램을 짤 때는 보통 시스템 콜 대신 API에 정해진 함수를 부름
+    <ul>
+      <li>예: UNIX 계열의 POSIX API<ken-note name="POSIX">UNIX 계열 운영체제가 함께 따르는 API 표준이다(Portable Operating System Interface). 함수의 이름과 동작을 정해 두어, 이 표준에 맞춰 쓴 코드는 Linux와 macOS에서 거의 그대로 컴파일된다.</ken-note>, Windows API</li>
+    </ul>
+  </li>
+  <li>API 함수와 시스템 콜의 차이
+    <ul>
+      <li>API 함수: 사용자 모드의 라이브러리에 있고 이름으로 부름. 같은 API를 지키는 다른 운영체제에서도 코드를 그대로 씀</li>
+      <li>시스템 콜: 커널에 있고 번호로 부름. 번호와 부르는 방법이 운영체제와 CPU마다 다름</li>
+    </ul>
+  </li>
+</ul>
+<h4><code>read()</code>의 모양</h4>
+<ul>
+  <li><code>read()</code>는 POSIX API에 정해진 함수
+    <ul>
+      <li>이 함수가 시스템 콜 번호를 레지스터에 넣고 트랩을 걸어, 이름이 같은 시스템 콜을 부름</li>
+    </ul>
+  </li>
+</ul>
+<pre><code class="language-c">ssize_t read(int fd, void *buf, size_t count);</code></pre>
+<table>
+  <thead><tr><th>부분</th><th>뜻</th></tr></thead>
+  <tbody>
+    <tr><td><code>fd</code></td><td>읽을 파일을 가리키는 번호<ken-note name="파일 디스크립터">열린 파일을 가리키는 번호다(file descriptor). 0은 표준 입력, 1은 표준 출력, 2는 표준 오류로 정해져 있다.</ken-note></td></tr>
+    <tr><td><code>buf</code></td><td>읽은 내용을 담을 메모리 주소</td></tr>
+    <tr><td><code>count</code></td><td>최대 몇 byte를 읽을지</td></tr>
+    <tr><td>반환값</td><td>실제로 읽은 byte 수. 파일 끝이면 0, 실패하면 −1<ken-note><code>ssize_t</code>는 음수도 담을 수 있는 크기 타입이라 실패를 −1로 알릴 수 있다. <code>count</code>의 <code>size_t</code>는 0 이상만 담는다.</ken-note></td></tr>
+  </tbody>
+</table>
+<h4>시스템 콜 번호</h4>
+<ul>
+  <li>커널은 시스템 콜을 이름이 아니라 번호로 구분함</li>
+  <li>번호를 받으면 표에서 그 칸을 찾고, 거기 적힌 코드를 실행함</li>
+  <li>부르는 쪽은 커널이 안에서 어떻게 처리하는지 몰라도 됨</li>
+</ul>
+<figure class="box">
+  <p class="box-title"><b>그림 1.</b> 시스템 콜 표와 read() 호출</p>
+  <div class="stack">
+    <div class="cell user">프로그램<small><code>read(fd, buf, count)</code></small></div>
+    <p class="edge" style="margin:0">트랩, 시스템 콜 번호를 함께 넘김</p>
+    <div class="row">
+      <div class="stack"><div class="cell none">62번 lseek</div><div class="cell os"><b>63번 read</b></div><div class="cell none">64번 write</div></div>
+      <div class="cell os" style="display:grid;align-content:center">read를 처리하는<br>커널 코드</div>
+    </div>
+  </div>
+  <figcaption>번호는 64비트 ARM Linux 기준<ken-note>CPU 종류에 따라 다르다. x86-64 Linux에서는 <code>read</code>가 0번, <code>write</code>가 1번이다.</ken-note></figcaption>
+</figure>
+<h4>매개변수를 넘기는 방법<ken-note name="⚙️ 암기"><b>시스템 콜에 인자를 넘기는 방법: 세 가지</b> <i style="display:block; font-style:normal">레지스터에 넣는다. 빠르지만 개수가 정해져 있다.</i> <i style="display:block; font-style:normal">메모리의 표(블록)에 적고 그 주소만 레지스터로 넘긴다.</i> <i style="display:block; font-style:normal">스택에 쌓고 커널이 꺼내 간다.</i></ken-note></h4>
+<ul>
+  <li>커널이 일을 하려면 번호 말고도 값이 필요함
+    <ul>
+      <li>예: <code>read()</code>의 <code>fd</code>, <code>buf</code>, <code>count</code></li>
+    </ul>
+  </li>
+</ul>
+<table>
+  <thead><tr><th>방법</th><th>특징</th></tr></thead>
+  <tbody>
+    <tr><td>레지스터에 담기</td><td>가장 간단함. 레지스터 개수보다 많이 넘길 수 없음</td></tr>
+    <tr><td>메모리의 표에 적고 표의 주소를 레지스터로 넘기기</td><td>값이 많아도 됨</td></tr>
+    <tr><td>프로그램이 스택에 넣고 커널이 꺼내기</td><td>값이 많아도 됨</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li>커널은 넘겨받은 주소가 그 프로세스의 메모리인지 먼저 확인함
+    <ul>
+      <li>확인하지 않으면 프로그램이 커널의 주소를 넘겨 커널의 데이터를 읽을 수 있음</li>
+    </ul>
+  </li>
+</ul>
+
+<h3 id="printf">(2) C 라이브러리와 printf()</h3>
+<blockquote class="def">
+  <p><b>C 표준 라이브러리</b>(libc)는 C 프로그램이 자주 쓰는 함수의 코드를 모아 둔 파일</p>
+</blockquote>
+<ul>
+  <li>안에서 시스템 콜을 대신 불러 주는 함수가 많음</li>
+  <li><code>printf()</code>와 <code>write()</code>의 차이
+    <ul>
+      <li><code>printf()</code>: 라이브러리 함수. 출력할 글자를 만들어 버퍼에 모음</li>
+      <li><code>write()</code>: 모은 글자를 화면이나 파일로 내보내는 시스템 콜. <code>printf()</code>가 안에서 부름</li>
+    </ul>
+  </li>
+</ul>
+<figure class="box">
+  <p class="box-title"><b>그림 2.</b> printf()가 커널까지 가는 길</p>
+  <div class="stack">
+    <div class="cell user">프로그램<small><code>printf("hello\n")</code></small></div>
+    <p class="hop"><span>↓ 함수 호출</span><span>↑ 6</span></p>
+    <div class="cell user">C 표준 라이브러리<small>출력할 글자를 만듦</small></div>
+    <p class="hop"><span>↓ <code>write(1, "hello\n", 6)</code></span><span>↑ 6</span></p>
+    <p class="edge" style="margin:0">위는 사용자 모드, 아래는 커널 모드</p>
+    <div class="cell os">커널<small>write 시스템 콜을 처리함</small></div>
+  </div>
+  <figcaption>올라오는 6은 출력한 byte 수. <code>strace</code>에는 점선을 넘는 호출만 보임</figcaption>
+</figure>
+<h4>함수 호출과 시스템 콜의 횟수</h4>
+<ul>
+  <li><code>printf()</code>를 부를 때마다 <code>write()</code>가 불리지는 않음
+    <ul>
+      <li>8 byte짜리 줄을 1,000번 출력하면 화면에서는 <code>write()</code> 1,000번, 파일에서는 2번</li>
+      <li>화면: 사람이 바로 읽도록 줄이 끝날 때마다 내보냄</li>
+      <li>파일: 버퍼가 4,096 byte 찰 때마다 내보냄. 8,000 byte라 2번</li>
+    </ul>
+  </li>
+</ul>
+<details>
+<summary>strace로 printf()가 부르는 시스템 콜 보기</summary>
+<ul>
+  <li><code>strace</code>: 프로그램이 부른 시스템 콜을 보여 주는 Linux 도구</li>
+</ul>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+int main(void) {
+    printf("hello\n");
+    return 0;
+}</code></pre>
+<pre><code class="language-bash"># 코드를 실행 파일 hello로 바꾸기
+$ gcc hello.c -o hello
+
+# 부른 시스템 콜 가운데 write만 번호와 함께 보기
+$ strace -n -e trace=write ./hello
+[  64] write(1, "hello\n", 6)           = 6
+[  94] +++ exited with 0 +++</code></pre>
+<ul>
+  <li>코드에는 <code>write</code>가 없는데 시스템 콜로는 <code>write</code>가 불림<ken-note>64비트 ARM Linux 7.0, gcc 15.2, strace 6.19에서 실행한 결과다. 화면에 함께 찍힌 hello는 뺐다. x86-64 Linux에서 실행하면 번호가 1과 231로 나온다.</ken-note></li>
+  <li>출력에 나온 숫자의 뜻
+    <ul>
+      <li>대괄호 안의 64: <code>write</code>의 시스템 콜 번호</li>
+      <li>1: 표준 출력의 번호. 보통 화면</li>
+      <li>괄호 안의 6: <code>hello</code>와 줄바꿈을 합친 byte 수</li>
+      <li>끝의 6: 실제로 쓴 byte 수</li>
+      <li>대괄호 안의 94: 프로그램을 끝내는 시스템 콜 <code>exit_group</code>의 번호</li>
+    </ul>
+  </li>
+</ul>
+<p>1,000줄을 출력하는 프로그램에서 <code>write()</code>의 횟수를 센 결과</p>
+<pre><code class="language-bash"># 화면으로 출력하면서 write의 횟수 세기
+$ strace -c -o count.txt -e trace=write ./many
+$ grep write count.txt
+100.00    0.020627          20      1000           write
+
+# 파일로 출력하면서 write의 횟수 세기
+$ strace -c -o count.txt -e trace=write ./many &gt; out.txt
+$ grep write count.txt
+  0.00    0.000000           0         2           write</code></pre>
+<ul>
+  <li>네 번째 숫자가 부른 횟수. 화면은 1,000번, 파일은 2번<ken-note>many는 <code>printf("1234567\n")</code>을 1,000번 부르는 프로그램이다. x86-64 Ubuntu 24.04에서 실행했다.</ken-note></li>
+</ul>
+</details>
+
+<h3>(3) 시스템 콜의 종류</h3>
+<ul>
+  <li>이름은 운영체제마다 달라도 하는 일은 여섯 가지로 나눌 수 있음</li>
+</ul>
+<table>
+  <thead><tr><th>종류</th><th>Linux의 예</th><th>하는 일</th></tr></thead>
+  <tbody>
+    <tr><td>프로세스 제어</td><td><code>fork()</code></td><td>프로세스 만들기</td></tr>
+    <tr><td>파일 관리</td><td><code>read()</code></td><td>파일 읽기</td></tr>
+    <tr><td>장치 관리</td><td><code>ioctl()</code></td><td>장치 설정 바꾸기</td></tr>
+    <tr><td>정보 관리</td><td><code>getpid()</code></td><td>프로세스 번호 알아내기</td></tr>
+    <tr><td>통신</td><td><code>pipe()</code></td><td>프로세스끼리 데이터 주고받기</td></tr>
+    <tr><td>보호</td><td><code>chmod()</code></td><td>파일 권한 바꾸기</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li>Windows에서는 <code>CreateProcess()</code>, <code>ReadFile()</code>처럼 이름이 다름</li>
+  <li>UNIX는 장치에도 파일 이름을 붙임
+    <ul>
+      <li>같은 <code>write()</code>로 파일, 화면, 파이프에 모두 쓸 수 있음</li>
+      <li>화면 크기 바꾸기처럼 읽기와 쓰기로 나타내기 어려운 일은 <code>ioctl()</code>로 함</li>
+    </ul>
+  </li>
+</ul>
+
+<h2>3. 소스 파일에서 프로세스까지</h2>
+<div class="tint">소스 파일은 글자가 적힌 파일일 뿐이다. 컴파일러, 링커, 로더를 차례로 거쳐야 CPU가 실행할 수 있다.</div>
+<h3>(1) 시스템 서비스</h3>
+<blockquote class="def">
+  <p><b>시스템 서비스</b>(system service)는 커널 밖에서 프로그램을 만들고 실행하는 일을 돕는 프로그램</p>
+</blockquote>
+<table>
+  <thead><tr><th>하는 일</th><th>예</th></tr></thead>
+  <tbody>
+    <tr><td>파일 관리</td><td><code>cp</code>, <code>rm</code></td></tr>
+    <tr><td>상태 정보</td><td><code>date</code>, <code>df</code></td></tr>
+    <tr><td>파일 내용 고치기</td><td>텍스트 편집기</td></tr>
+    <tr><td>프로그래밍 언어 지원</td><td>컴파일러, 디버거</td></tr>
+    <tr><td>프로그램 적재와 실행</td><td>링커, 로더</td></tr>
+    <tr><td>통신</td><td><code>ssh</code></td></tr>
+    <tr><td>백그라운드 서비스</td><td>켤 때 시작해 계속 실행되는 데몬<ken-note name="데몬">사용자가 화면에서 부르지 않아도 뒤에서 계속 실행되는 프로그램이다(daemon). 정해진 시각에 명령을 실행하는 cron이 예다.</ken-note></td></tr>
+  </tbody>
+</table>
+<ul>
+  <li>사용자가 보는 운영체제의 모습은 대부분 시스템 콜이 아니라 이 프로그램들이 정함</li>
+</ul>
+
+<h3 id="link">(2) 링커와 로더</h3>
+<blockquote class="def">
+  <p><b>링커</b>(linker)는 따로 컴파일한 목적 파일을 합쳐 실행 파일 하나를 만드는 프로그램<ken-note name="⚙️ 암기"><b>소스에서 실행까지: 컴파일러, 링커, 로더</b> <i style="display:block; font-style:normal">컴파일러: 소스 파일 하나를 목적 파일 하나로 바꾼다. 다른 파일의 주소는 빈칸이다.</i> <i style="display:block; font-style:normal">링커: 목적 파일과 라이브러리를 합쳐 실행 파일을 만든다. 주소를 확정하고 빈칸을 채우는 재배치를 한다.</i> <i style="display:block; font-style:normal">로더: 실행 파일을 메모리에 올리고 실행을 시작한다.</i> <i style="display:block; font-style:normal">정적 링크는 라이브러리 코드를 실행 파일에 넣고, 동적 링크는 실행할 때 붙여 여러 프로그램이 한 벌을 함께 쓴다.</i></ken-note></p>
+  <p><b>로더</b>(loader)는 실행 파일을 메모리에 올려 실행을 시작시키는 프로그램</p>
+</blockquote>
+<h4>링커가 필요한 이유</h4>
+<pre><code class="language-c">// area.c
+int scale = 3;
+int area(int w, int h) { return w * h * scale; }</code></pre>
+<pre><code class="language-c">// main.c
+#include &lt;stdio.h&gt;
+int area(int w, int h);
+int main(void) {
+    printf("%d\n", area(4, 5));
+    return 0;
+}</code></pre>
+<ul>
+  <li>큰 프로그램은 파일을 나눠 쓰고 따로 컴파일함
+    <ul>
+      <li><code>main.c</code>를 컴파일할 때는 <code>area()</code>가 메모리의 어디에 놓일지 모름</li>
+      <li>컴파일러는 그 자리를 비워 두고 <code>area</code>의 주소가 필요하다고 적어 둠. 이 결과가 목적 파일</li>
+    </ul>
+  </li>
+  <li>링커는 목적 파일을 이어 붙여 함수마다 주소를 정하고 빈자리를 채움
+    <ul>
+      <li>주소를 정하고 코드를 거기에 맞춰 고치는 일을 재배치(relocation)라고 부름</li>
+    </ul>
+  </li>
+</ul>
+<figure class="box" id="build">
+  <p class="box-title"><b>그림 3.</b> main.c와 area.c가 메모리에 올라가기까지</p>
+  <div class="stack">
+    <div class="row"><div class="cell user">main.c<small>area(4, 5)를 부름</small></div><div class="cell user">area.c<small>area()의 내용</small></div></div>
+    <p class="hop"><span>↓ 컴파일러가 파일마다 따로 번역함</span></p>
+    <div class="row"><div class="cell hw">main.o<small>area의 주소: 비어 있음</small></div><div class="cell hw">area.o<small>area의 코드</small></div></div>
+    <p class="hop"><span>↓ 링커가 합치고 빈 주소를 채움</span></p>
+    <div class="cell os">실행 파일 app<small>area의 주소: 정해짐</small></div>
+    <p class="edge">위는 디스크, 아래는 메모리</p>
+    <p class="hop"><span>↓ 로더가 메모리에 올림</span></p>
+    <div class="row"><div class="cell user">코드</div><div class="cell user">데이터</div><div class="cell none">힙</div><div class="cell none">스택</div></div>
+  </div>
+  <figcaption>코드와 데이터는 실행 파일에서 복사하고, 힙과 스택은 실행할 때 새로 만듦</figcaption>
+</figure>
+<ul>
+  <li>셸에서 <code>./app</code>을 실행하면 새 프로세스가 <code>exec()</code>를 부르고, 이때 로더가 파일을 메모리에 올림</li>
+</ul>
+<h4>정적 링크와 동적 링크</h4>
+<ul>
+  <li>라이브러리 코드를 언제 붙이는지의 차이
+    <ul>
+      <li><b>정적 링크</b>: 실행 파일을 만들 때 라이브러리 코드를 함께 넣음</li>
+      <li><b>동적 링크</b>: 필요한 라이브러리의 이름만 적어 두고 실행할 때 찾아 붙임<ken-note>이런 라이브러리를 Windows에서는 DLL, Linux에서는 공유 라이브러리(.so)라고 한다.</ken-note></li>
+    </ul>
+  </li>
+</ul>
+<table>
+  <thead><tr><th>비교</th><th>정적 링크</th><th>동적 링크</th></tr></thead>
+  <tbody>
+    <tr><td>위의 app 크기<ken-note>x86-64 Ubuntu 24.04, gcc 13.3에서 잰 값이다. 컴파일러와 옵션에 따라 달라진다.</ken-note></td><td>785 KB</td><td>16 KB</td></tr>
+    <tr><td>메모리</td><td>프로그램마다 같은 코드를 따로 가짐</td><td>여러 프로세스가 코드 하나를 함께 씀</td></tr>
+    <tr><td>라이브러리를 고쳤을 때</td><td>프로그램마다 다시 만들어야 함</td><td>라이브러리 파일만 바꾸면 됨</td></tr>
+    <tr><td>라이브러리가 없을 때</td><td>상관없이 실행됨</td><td>실행되지 않음</td></tr>
+  </tbody>
+</table>
+<details>
+<summary>nm과 ldd로 빈 주소와 라이브러리 확인하기</summary>
+<pre><code class="language-bash"># 두 파일을 따로 컴파일하기
+$ gcc -c main.c area.c
+
+# main.o에 적힌 이름 보기
+$ nm main.o
+                 U area
+0000000000000000 T main
+                 U printf
+
+# area.o 없이 링크하기
+$ gcc main.o
+main.c:(.text+0x13): undefined reference to `area'
+
+# 둘을 함께 링크하고 실행하기
+$ gcc main.o area.o -o app
+$ ./app
+60
+
+# 실행할 때 붙일 라이브러리 보기
+$ ldd app
+	libc.so.6 =&gt; /lib/x86_64-linux-gnu/libc.so.6</code></pre>
+<ul>
+  <li>U: 이 파일이 쓰지만 주소를 모르는 이름(undefined). T: 이 파일에 코드가 있는 이름(text)</li>
+  <li><code>undefined reference</code>: 문법은 맞지만 링커가 <code>area</code>의 코드를 찾지 못했다는 오류</li>
+  <li>x86-64 Ubuntu 24.04에서 실행하고 결과에서 필요한 줄만 남김</li>
+</ul>
+</details>
+
+<h3 id="abi">(3) 실행 파일을 다른 운영체제로 옮길 수 없는 이유</h3>
+<blockquote class="def">
+  <p><b>ABI</b>(application binary interface)는 실행 파일의 형식, 자료형의 크기, 매개변수를 넣는 레지스터처럼 컴파일된 코드가 지켜야 하는 약속<ken-note name="⚙️ 암기"><b>API와 ABI: 소스의 약속인가, 컴파일한 파일의 약속인가?</b> <i style="display:block; font-style:normal">API가 같으면: 소스를 다시 컴파일해 쓸 수 있다.</i> <i style="display:block; font-style:normal">ABI까지 같으면: 실행 파일을 그대로 복사해 쓸 수 있다.</i> <i style="display:block; font-style:normal">ABI에 드는 것: 실행 파일 형식, CPU 명령, 자료형의 크기, 인자를 넣는 레지스터, 시스템 콜 번호.</i></ken-note></p>
+</blockquote>
+<table>
+  <thead><tr><th>맞아야 하는 것</th><th>다를 때</th></tr></thead>
+  <tbody>
+    <tr><td>실행 파일의 형식. Linux는 ELF, Windows는 PE</td><td>로더가 파일을 읽지 못함</td></tr>
+    <tr><td>CPU 명령어. x86-64, ARM</td><td>CPU가 명령어를 실행하지 못함</td></tr>
+    <tr><td>라이브러리</td><td>필요한 함수를 찾지 못함</td></tr>
+    <tr><td>시스템 콜의 번호와 부르는 방법</td><td>다른 기능이 불리거나 오류가 남</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li>API와 ABI의 차이
+    <ul>
+      <li>API: 소스 코드가 지키는 약속. 같으면 다시 컴파일해 쓸 수 있음</li>
+      <li>ABI: 컴파일된 파일이 지키는 약속. 같으면 파일을 그대로 복사해 쓸 수 있음</li>
+    </ul>
+  </li>
+</ul>
+<h4>여러 운영체제에서 실행되게 하는 방법</h4>
+<ol>
+  <li><b>인터프리터</b>: 소스를 그대로 나눠 주고, 운영체제마다 있는 인터프리터가 읽어 실행함. 예: Python</li>
+  <li><b>가상 머신</b>: 바이트코드로 바꿔 나눠 주고, 운영체제마다 있는 가상 머신이 실행함. 예: Java</li>
+  <li><b>다시 컴파일</b>: POSIX 같은 표준 API로 소스를 쓰고 운영체제와 CPU마다 따로 컴파일함. 예: Firefox</li>
+</ol>
+
+<h2>4. 운영체제의 설계와 구조</h2>
+<div class="tint">커널은 코드가 수백만 줄이라 어떻게 나누는지가 중요하다. 잘 나누면 한 부분을 고쳐도 다른 부분이 그대로지만, 나눈 부분끼리 주고받는 비용이 생긴다.</div>
+<h3 id="policy">(1) 정책과 메커니즘</h3>
+<blockquote class="def">
+  <p><b>정책</b>(policy)은 무엇을 할지 정한 결정<ken-note name="⚙️ 암기"><b>정책과 메커니즘: 무엇을 할까, 어떻게 할까?</b> <i style="display:block; font-style:normal">정책: 무엇을 할지에 대한 결정. 예: 타이머를 몇 ms로 맞출까.</i> <i style="display:block; font-style:normal">메커니즘: 그 일을 해내는 방법. 예: 시간이 되면 인터럽트로 CPU를 되찾는 코드.</i> <i style="display:block; font-style:normal">나누는 까닭: 정책이 바뀌어도 메커니즘은 그대로 쓸 수 있다.</i></ken-note></p>
+  <p><b>메커니즘</b>(mechanism)은 정한 일을 실제로 해내는 코드나 하드웨어</p>
+</blockquote>
+<ul>
+  <li>타이머로 보는 예
+    <ul>
+      <li>메커니즘: 정한 시간이 지나면 커널이 CPU를 되찾게 하는 타이머</li>
+      <li>정책: 그 시간을 몇 ms로 정할지</li>
+    </ul>
+  </li>
+  <li>나누는 이유: 정책은 자주 바뀌지만 메커니즘은 그대로 쓸 수 있음</li>
+</ul>
+<table>
+  <thead><tr><th>정책</th><th>다음 차례까지 기다리는 시간</th><th>바꾸는 데 쓰는 시간</th></tr></thead>
+  <tbody>
+    <tr><td>2ms마다 바꿈</td><td>18.9ms</td><td>4.8%</td></tr>
+    <tr><td>20ms마다 바꿈</td><td>180.9ms</td><td>0.5%</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li>프로세스 10개가 돌아가며 실행되고 한 번 바꿀 때 0.1ms가 든다고 놓고 계산한 값<ken-note>기다리는 시간은 나머지 9개가 한 번씩 실행되는 시간이다. 2ms일 때 9 × (2 + 0.1) = 18.9ms이고, 바꾸는 데 쓰는 비율은 0.1 ÷ 2.1 = 4.8%다.</ken-note>
+    <ul>
+      <li>화면을 보며 쓰는 컴퓨터는 2ms, 오래 계산만 하는 서버는 20ms가 나음</li>
+      <li>코드는 그대로 두고 숫자만 바꿔 두 요구에 맞춤</li>
+    </ul>
+  </li>
+</ul>
+<h4>운영체제를 만드는 언어</h4>
+<ul>
+  <li>대부분 C와 C++로 쓰고, 레지스터를 직접 다루는 작은 부분만 어셈블리어로 씀
+    <ul>
+      <li>장점: 빨리 쓰고, 고치기 쉽고, 다른 CPU로 옮기기 쉬움</li>
+      <li>성능은 언어보다 자료구조와 알고리즘에서 더 크게 갈림</li>
+    </ul>
+  </li>
+</ul>
+
+<h3 id="kernel">(2) 커널의 구조</h3>
+<blockquote class="def">
+  <p><b>모놀리식 커널</b>(monolithic kernel)은 커널의 기능을 모두 한 주소 공간에 두고 커널 모드에서 실행하는 커널<ken-note name="⚙️ 암기"><b>커널 구조: 서비스가 어디서 실행되고, 서로 어떻게 부르나?</b> <i style="display:block; font-style:normal">모놀리식: 모두 커널 모드의 한 주소 공간. 함수 호출이라 빠르지만, 한 부분의 오류가 전체를 멈춘다.</i> <i style="display:block; font-style:normal">계층: 층으로 나누고 아래층만 부른다. 시험하기 쉽지만 층의 순서를 정하기 어렵고 느리다.</i> <i style="display:block; font-style:normal">마이크로커널: 서비스를 사용자 모드 프로세스로 둔다. 오류가 번지지 않고 넓히기 쉽지만, 메시지를 주고받느라 느리다.</i> <i style="display:block; font-style:normal">모듈: 필요할 때 커널에 넣는 코드. 커널 모드에서 실행되므로 빠르지만 오류는 커널 전체에 영향을 준다.</i> <i style="display:block; font-style:normal">Linux는 모놀리식에 모듈을 더한 구조다.</i></ken-note></p>
+  <p><b>마이크로커널</b>(microkernel)은 꼭 필요한 기능만 커널에 두고 나머지를 사용자 모드의 프로세스로 뺀 커널</p>
+</blockquote>
+<h4>파일을 읽을 때의 차이</h4>
+<figure class="box" id="kernels">
+  <p class="box-title"><b>그림 4.</b> 모놀리식 커널과 마이크로커널의 파일 읽기</p>
+  <div class="pair split">
+    <div><p class="name">모놀리식 커널</p><svg class="net" viewBox="0 0 340 300" role="img" aria-label="프로그램이 커널에 요청하고, 커널 안의 파일 시스템과 드라이버가 함수로 이어져 처리한 뒤 결과를 돌려줌. 모드가 두 번 바뀜">
+      <rect class="user" x="90" y="4" width="160" height="60" rx="7"/><text x="170" y="40">프로그램</text>
+      <path class="sign" d="M4 122 H336"/><text class="start" x="4" y="112">사용자 모드</text><text class="start" x="4" y="146">커널 모드</text>
+      <path d="M145 68 q-2 50 0 102 m-7 -11 l7 12 l7 -12"/><text x="122" y="94">①</text><path d="M195 170 q2 -50 0 -102 m-7 11 l7 -12 l7 12"/><text x="218" y="94">②</text>
+      <rect class="os" x="14" y="174" width="312" height="122" rx="9"/><text x="170" y="200">커널</text>
+      <rect class="none" x="28" y="214" width="124" height="66" rx="7"/><text x="90" y="253">파일 시스템</text><rect class="none" x="200" y="214" width="112" height="66" rx="7"/><text x="256" y="253">드라이버</text>
+      <path d="M156 247 q20 -3 39 0 m-10 -7 l11 7 l-11 7"/>
+    </svg></div>
+    <div><p class="name">마이크로커널</p><svg class="net" viewBox="0 0 340 300" role="img" aria-label="프로그램의 요청을 커널이 파일 서버에 메시지로 전하고, 파일 서버의 결과를 커널이 다시 프로그램에 전함. 모드가 네 번 바뀜">
+      <rect class="user" x="4" y="4" width="140" height="60" rx="7"/><text x="74" y="40">프로그램</text><rect class="user" x="196" y="4" width="140" height="60" rx="7"/><text x="266" y="40">파일 서버</text>
+      <path class="sign" d="M4 122 H336"/><text x="170" y="112">사용자 모드</text><text x="170" y="146">커널 모드</text>
+      <path d="M44 68 q-2 50 0 102 m-7 -11 l7 12 l7 -12"/><text x="22" y="94">①</text><path d="M94 170 q2 -50 0 -102 m-7 11 l7 -12 l7 12"/><text x="116" y="94">④</text>
+      <path d="M246 170 q-2 -50 0 -102 m-7 11 l7 -12 l7 12"/><text x="224" y="94">②</text><path d="M296 68 q2 50 0 102 m-7 -11 l7 12 l7 -12"/><text x="318" y="94">③</text>
+      <rect class="os" x="14" y="174" width="312" height="122" rx="9"/><text x="170" y="230">커널</text><text x="170" y="256">메시지를 전달함</text>
+    </svg></div>
+  </div>
+  <figcaption>점선을 넘을 때마다 모드가 바뀜. 모놀리식 커널은 2번, 마이크로커널은 4번</figcaption>
+</figure>
+<table>
+  <thead><tr><th>구조</th><th>장점</th><th>단점</th></tr></thead>
+  <tbody>
+    <tr><td>모놀리식</td><td>기능끼리 함수로 불러 빠름</td><td>드라이버 하나의 오류가 커널 전체를 멈출 수 있음</td></tr>
+    <tr><td>계층</td><td>아래층부터 차례로 시험할 수 있음</td><td>층의 순서를 정하기 어렵고, 층마다 거쳐 느림</td></tr>
+    <tr><td>마이크로커널</td><td>파일 서버가 죽어도 커널은 계속 실행됨</td><td>메시지를 복사하고 모드를 더 자주 바꿔 느림</td></tr>
+    <tr><td>모듈</td><td>필요한 기능만 실행 중에 더함. 함수로 불러 빠름</td><td>모듈의 오류도 커널의 오류가 됨</td></tr>
+  </tbody>
+</table>
+<h4>계층 구조</h4>
+<ul>
+  <li><b>계층 구조</b>: 각 층이 자기보다 아래층의 기능만 쓰도록 쌓은 구조</li>
+  <li>순서를 정하기 어려운 예
+    <ul>
+      <li>메모리 관리는 모자란 메모리를 디스크로 내보내려고 파일 시스템을 부름</li>
+      <li>파일 시스템은 읽은 내용을 담으려고 메모리 관리를 부름</li>
+      <li>서로 부르므로 어느 쪽도 아래층이 될 수 없음</li>
+    </ul>
+  </li>
+</ul>
+<h4>모듈</h4>
+<ul>
+  <li><b>적재 가능 커널 모듈</b>(loadable kernel module): 커널이 실행되는 동안 더하고 뺄 수 있는 커널 코드 파일
+    <ul>
+      <li>예: USB 장치를 꽂으면 Linux가 맞는 드라이버 모듈을 찾아 커널에 올림</li>
+    </ul>
+  </li>
+  <li>모듈과 마이크로커널 서버의 차이
+    <ul>
+      <li>모듈: 커널 모드에서 실행됨. 빠르지만 오류가 나면 커널이 함께 멈출 수 있음</li>
+      <li>마이크로커널의 서버: 사용자 모드에서 실행됨. 오류가 나면 그 프로세스만 다시 켜면 됨</li>
+    </ul>
+  </li>
+</ul>
+<h4>실제 운영체제</h4>
+<ul>
+  <li><b>혼합 구조</b>(hybrid): 여러 구조를 섞은 것. 지금 쓰는 운영체제는 대부분 여기에 듦</li>
+</ul>
+<table>
+  <thead><tr><th>운영체제</th><th>커널의 구조</th></tr></thead>
+  <tbody>
+    <tr><td>Linux</td><td>모놀리식에 모듈을 더함</td></tr>
+    <tr><td>Windows</td><td>대체로 모놀리식. 일부 기능은 사용자 모드의 프로세스로 둠</td></tr>
+    <tr><td>macOS, iOS</td><td>마이크로커널 Mach와 BSD UNIX를 한 주소 공간에 합침<ken-note name="Darwin">이렇게 합친 커널 환경의 이름이다. 같은 공간에 두어 메시지를 복사하지 않고 함수로 부른다. 소스가 공개되어 있다.</ken-note></td></tr>
+    <tr><td>Android</td><td>Linux 커널 위에 휴대폰용 라이브러리와 실행 환경을 얹음<ken-note name="HAL">제조사마다 다른 카메라와 센서를 같은 함수로 쓰게 하는 층이다(hardware abstraction layer). 앱은 기종을 가리지 않고 같은 코드를 쓴다.</ken-note></td></tr>
+  </tbody>
+</table>
+
+<h2>5. 부팅과 디버깅</h2>
+<div class="tint">운영체제도 메모리에 올라와야 실행된다. 이 장은 전원을 켠 뒤 운영체제가 실행되기까지의 과정과, 실행 중에 문제가 생겼을 때 원인을 찾는 방법을 다룬다.</div>
+<h3 id="boot-order">(1) 부팅 과정</h3>
+<blockquote class="def">
+  <p><b>부트스트랩</b>(bootstrap) 프로그램은 전원을 켰을 때 가장 먼저 실행되어 커널을 메모리에 올리는 프로그램<ken-note name="⚙️ 암기"><b>부팅 순서: 펌웨어, 부트로더, 커널, 첫 프로세스</b> <i style="display:block; font-style:normal">1. 전원을 켜면 펌웨어(BIOS나 UEFI)가 실행되어 하드웨어를 점검한다.</i> <i style="display:block; font-style:normal">2. 펌웨어가 부트로더(GRUB)를 찾아 실행한다.</i> <i style="display:block; font-style:normal">3. 부트로더가 커널을 메모리에 올리고 실행한다.</i> <i style="display:block; font-style:normal">4. 커널이 루트 파일 시스템을 연결하고 첫 프로세스(<code>systemd</code>)를 시작한다.</i></ken-note></p>
+</blockquote>
+<div class="tint">메모리는 전원을 끄면 지워지므로, 막 켰을 때는 운영체제가 들어 있지 않다. 커널은 디스크에 있고, CPU가 실행하려면 먼저 메모리로 옮겨야 한다. 그래서 전원을 꺼도 지워지지 않는 ROM에 부트스트랩 프로그램을 넣어 둔다.<ken-note>bootstrap은 부츠 뒤에 달린 고리다. 그 고리를 당겨 자기 몸을 스스로 끌어 올린다는 표현에서 온 이름이고, 부팅(booting)도 여기서 나왔다.</ken-note></div>
+<figure class="box">
+  <p class="box-title"><b>그림 5.</b> 부팅 과정</p>
+  <div id="boot" class="stack">
+    <div class="cell hw">CPU가 실행하는 것<b class="big" id="boot-cpu"></b></div>
+    <div class="bus" id="boot-bus"></div>
+    <div class="row">
+      <div class="place" id="boot-rom">ROM<div class="cell none">부트스트랩 프로그램</div></div>
+      <div class="place" id="boot-ram">메모리<div class="cell" id="boot-kernel"></div></div>
+      <div class="place" id="boot-disk">디스크<div class="cell os">커널</div></div>
+    </div>
+  </div>
+  <ol id="boot-steps" class="steps">
+    <li><span><b>전원을 켬.</b> CPU의 PC 레지스터가 미리 정해진 주소(리셋 벡터)로 맞춰짐</span></li>
+    <li><span><b>부트스트랩을 실행함.</b> 그 주소가 ROM을 가리킴. 개인용 컴퓨터에서는 BIOS가 이 일을 맡음<ken-note>BIOS는 디스크의 정해진 자리(부트 블록)에 있는 두 번째 로더를 불러와 나머지를 맡긴다. 요즘 컴퓨터가 많이 쓰는 UEFI는 이 과정을 하나로 합쳐 더 빠르다.</ken-note></span></li>
+    <li><span><b>하드웨어를 점검함.</b> 메모리와 장치가 정상인지 확인함. POST(Power-On Self-Test)라고 부름</span></li>
+    <li><span><b>커널을 찾음.</b> 디스크 같은 보조기억장치를 살펴봄</span></li>
+    <li><span><b>커널을 메모리에 올림.</b> 디스크의 원본은 그대로 있고 복사본이 메모리에 생김</span></li>
+    <li><span><b>커널을 실행함.</b> 커널이 하드웨어를 쓸 준비를 마치고 파일이 담긴 맨 위 폴더(루트 파일 시스템)를 연결하면 운영체제를 쓸 수 있음</span></li>
+  </ol>
+  <figcaption>테두리가 굵은 곳이 그 단계에서 CPU가 읽거나 쓰는 곳</figcaption>
+</figure>
+<h4>BIOS와 UEFI</h4>
+<ul>
+  <li><b>펌웨어</b>(firmware): 전원을 꺼도 지워지지 않는 메모리에 넣어 기기와 함께 내놓은 프로그램. BIOS와 UEFI가 개인용 컴퓨터의 펌웨어</li>
+  <li>커널을 찾는 방법의 차이
+    <ul>
+      <li>BIOS: 디스크의 정해진 자리(부트 블록)에 있는 작은 프로그램을 실행하고, 그 프로그램이 부트로더를 불러옴</li>
+      <li>UEFI: 디스크에서 부트로더 파일을 찾아 바로 실행함. 단계가 적어 더 빠름</li>
+    </ul>
+  </li>
+  <li><b>부트로더</b>(boot loader): 커널을 찾아 메모리에 올리고 실행시키는 프로그램. 예: Linux에서 많이 쓰는 GRUB</li>
+</ul>
+<h4>커널이 디스크를 읽기까지</h4>
+<ul>
+  <li>커널이 디스크를 읽으려면 디스크 드라이버가 필요한데, 드라이버 파일이 그 디스크 안에 있음</li>
+</ul>
+<ol>
+  <li>부트로더가 커널과 함께 initramfs를 메모리에 올림
+    <ul>
+      <li><b>initramfs</b>: 꼭 필요한 드라이버를 담은 임시 파일 시스템</li>
+    </ul>
+  </li>
+  <li>커널이 initramfs에서 디스크 드라이버를 꺼내 씀</li>
+  <li>디스크의 루트 파일 시스템<ken-note name="루트 파일 시스템">모든 폴더의 맨 위인 /가 들어 있는 파일 시스템이다. 여기에 연결해야 나머지 파일을 찾을 수 있다.</ken-note>을 연결함</li>
+  <li>첫 프로세스인 <code>systemd</code>를 실행하고, 이 프로세스가 데몬과 로그인 화면을 실행함</li>
+</ol>
+<ul>
+  <li><b>복구 모드</b>(recovery mode): 문제가 생겼을 때 최소한의 기능만 켜는 부팅 방식. 망가진 파일 시스템을 고칠 때 씀</li>
+</ul>
+<h4>커널을 컴퓨터에 맞추는 방법</h4>
+<table>
+  <thead><tr><th>방법</th><th>특징</th></tr></thead>
+  <tbody>
+    <tr><td>소스를 고쳐 전부 다시 컴파일</td><td>크기가 딱 맞음. 장치가 바뀌면 다시 만들어야 함</td></tr>
+    <tr><td>미리 컴파일한 부분을 골라 링크</td><td>빨리 만듦. 조금 커질 수 있음</td></tr>
+    <tr><td>실행 중에 모듈을 골라 더함</td><td>장치가 자주 바뀌어도 됨. 요즘 개인용 컴퓨터가 쓰는 방법</td></tr>
+  </tbody>
+</table>
+
+<h3 id="debug">(2) 디버깅과 성능 확인</h3>
+<blockquote class="def">
+  <p><b>디버깅</b>(debugging)은 오류의 원인을 찾아 고치는 일</p>
+  <p><b>코어 덤프</b>(core dump)는 비정상으로 끝난 프로세스의 메모리를 그대로 저장한 파일</p>
+</blockquote>
+<h4>멈췄을 때 남는 기록</h4>
+<ul>
+  <li>프로세스가 비정상으로 끝나면 운영체제가 로그를 적고, 설정에 따라 코어 덤프를 남김
+    <ul>
+      <li>디버거로 코어 덤프를 열면 어느 줄에서 멈췄고 변수에 무엇이 들어 있었는지 보임</li>
+    </ul>
+  </li>
+  <li><b>크래시 덤프</b>(crash dump): 커널이 멈췄을 때의 메모리를 저장한 것
+    <ul>
+      <li>고장 난 커널로 파일을 쓰면 멀쩡한 파일까지 망가질 수 있음</li>
+      <li>그래서 파일 시스템이 없는 구역에 먼저 적고, 다시 켠 뒤 파일로 옮김</li>
+    </ul>
+  </li>
+</ul>
+<h4>느릴 때 확인하는 방법</h4>
+<table>
+  <thead><tr><th>방법</th><th>알 수 있는 것</th><th>Linux 도구</th></tr></thead>
+  <tbody>
+    <tr><td><b>카운터</b></td><td>지금까지 일어난 횟수와 합계</td><td><code>ps</code>, <code>top</code>, <code>vmstat</code></td></tr>
+    <tr><td><b>추적</b></td><td>일 하나하나가 일어난 때와 걸린 시간</td><td><code>strace</code>, <code>perf</code>, <code>tcpdump</code></td></tr>
+  </tbody>
+</table>
+<ul>
+  <li>카운터만으로 놓치는 예
+    <ul>
+      <li>디스크 요청 1,000개 가운데 990개는 0.2ms, 10개는 50ms가 걸림</li>
+      <li>평균은 0.698ms라 조금 느린 정도로 보임</li>
+      <li>추적하면 50ms가 걸린 요청 10개가 보임. 화면이 가끔 멈추는 원인</li>
+    </ul>
+  </li>
+  <li>Linux의 카운터는 <code>/proc</code>에서 파일처럼 읽음
+    <ul>
+      <li>디스크에 있는 파일이 아니라 읽는 순간 커널이 내용을 만들어 줌</li>
+    </ul>
+  </li>
+  <li>추적은 프로그램을 느리게 함
+    <ul>
+      <li><code>strace</code>는 시스템 콜마다 프로세스를 멈춰서 서비스 중인 서버에 쓰기 어려움</li>
+      <li><b>eBPF</b>: 검사를 통과한 작은 프로그램을 커널에 넣어 횟수와 시간을 커널 안에서 세는 기술. 느려지는 정도가 작아 운영 중인 서버에서도 씀<ken-note name="BCC">파이썬으로 eBPF 도구를 만들고 쓰게 해 주는 모음이다(BPF Compiler Collection). 파일을 여는 프로그램을 보여 주는 opensnoop, 디스크 요청 시간을 보여 주는 biolatency가 들어 있다.</ken-note></li>
+    </ul>
+  </li>
+</ul>
+
+<h2>핵심 용어</h2>
+<details>
+<summary>용어 16개</summary>
+<table>
+  <thead><tr><th>용어</th><th>한 줄 뜻</th></tr></thead>
+  <tbody>
+    <tr><td>셸</td><td>사용자가 입력한 명령을 읽고 실행하는 프로그램</td></tr>
+    <tr><td>시스템 콜</td><td>프로그램이 번호로 불러 쓰는 커널의 함수</td></tr>
+    <tr><td>API</td><td>프로그램이 부를 수 있는 함수의 이름, 매개변수, 반환값을 정한 약속</td></tr>
+    <tr><td>C 표준 라이브러리</td><td>C 프로그램이 자주 쓰는 함수의 코드를 모아 둔 파일</td></tr>
+    <tr><td>시스템 서비스</td><td>커널 밖에서 프로그램을 만들고 실행하는 일을 돕는 프로그램</td></tr>
+    <tr><td>링커</td><td>따로 컴파일한 목적 파일을 합쳐 실행 파일 하나를 만드는 프로그램</td></tr>
+    <tr><td>로더</td><td>실행 파일을 메모리에 올려 실행을 시작시키는 프로그램</td></tr>
+    <tr><td>ABI</td><td>실행 파일의 형식, 자료형의 크기, 매개변수를 넣는 레지스터처럼 컴파일된 코드가 지켜야 하는 약속</td></tr>
+    <tr><td>정책</td><td>무엇을 할지 정한 결정</td></tr>
+    <tr><td>메커니즘</td><td>정한 일을 실제로 해내는 코드나 하드웨어</td></tr>
+    <tr><td>모놀리식 커널</td><td>커널의 기능을 모두 한 주소 공간에 두고 커널 모드에서 실행하는 커널</td></tr>
+    <tr><td>마이크로커널</td><td>꼭 필요한 기능만 커널에 두고 나머지를 사용자 모드의 프로세스로 뺀 커널</td></tr>
+    <tr><td>적재 가능 커널 모듈</td><td>커널이 실행되는 동안 더하고 뺄 수 있는 커널 코드 파일</td></tr>
+    <tr><td>부트스트랩</td><td>전원을 켰을 때 가장 먼저 실행되어 커널을 메모리에 올리는 프로그램</td></tr>
+    <tr><td>디버깅</td><td>오류의 원인을 찾아 고치는 일</td></tr>
+    <tr><td>코어 덤프</td><td>비정상으로 끝난 프로세스의 메모리를 그대로 저장한 파일</td></tr>
+  </tbody>
+</table>
+</details>
+
+<h2>퀴즈</h2>
+<div class="box quiz" id="quiz"><ol>
+  <li data-answer="3">
+    <p><span><code>goto</code>라는 이름으로 현재 폴더를 바꾸는 실행 파일을 만들었다. 셸에서 실행해도 셸의 현재 폴더가 바뀌지 않는다. 까닭은?</span></p>
+    <ol><li><button type="button"><span>폴더를 바꾸는 시스템 콜은 커널만 부를 수 있다</span></button></li><li><button type="button"><span>실행 파일의 이름이 <code>cd</code>가 아니다</span></button></li><li><button type="button"><span>새 프로세스의 현재 폴더만 바뀌고 그 프로세스가 끝났다</span></button></li><li><button type="button"><span>셸을 다시 컴파일하지 않았다</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>3번.</b> 현재 폴더는 프로세스마다 따로 있다. 셸은 <code>goto</code>를 새 프로세스로 실행하므로 그 프로세스의 폴더만 바뀐다. 그래서 <code>cd</code>는 셸이 직접 처리한다.</p></details>
+  </li>
+  <li data-answer="1">
+    <p><span><code>printf()</code>로 hello를 출력하는 프로그램을 <code>strace</code>로 실행했다. hello를 출력하는 시스템 콜로 나타나는 것은?</span></p>
+    <ol><li><button type="button"><span><code>write</code></span></button></li><li><button type="button"><span><code>printf</code></span></button></li><li><button type="button"><span><code>printf</code>와 <code>write</code> 둘 다</span></button></li><li><button type="button"><span>아무것도 나타나지 않는다</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>1번.</b> <code>printf()</code>는 C 표준 라이브러리 함수라서 시스템 콜 목록에 나오지 않는다. 안에서 부른 <code>write</code>만 보인다.</p></details>
+  </li>
+  <li data-answer="4">
+    <p><span><code>printf("저장 중"); sleep(10);</code>을 화면에서 실행했더니 10초 뒤에야 "저장 중"이 보였다. 까닭은?</span></p>
+    <ol><li><button type="button"><span>화면이 느려 글자를 그리는 데 10초가 걸렸다</span></button></li><li><button type="button"><span><code>sleep()</code>이 먼저 실행됐다</span></button></li><li><button type="button"><span>커널이 <code>write()</code>를 10초 동안 처리하지 않았다</span></button></li><li><button type="button"><span>줄바꿈이 없어 글자가 라이브러리의 버퍼에 남아 있었다</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>4번.</b> 화면으로 내보낼 때는 줄이 끝나야 <code>write()</code>를 부른다. 줄바꿈이 없는 글자는 버퍼에 있다가 프로그램이 끝날 때 나간다. 끝에 <code>\n</code>을 적으면 바로 보인다.</p></details>
+  </li>
+  <li data-answer="2">
+    <p><span>시스템 콜에 값 40개를 넘겨야 하는데 쓸 수 있는 레지스터는 6개다. 알맞은 방법은?</span></p>
+    <ol><li><button type="button"><span>시스템 콜을 7번으로 나눠 부른다</span></button></li><li><button type="button"><span>값을 메모리에 적고 그 주소를 레지스터로 넘긴다</span></button></li><li><button type="button"><span>값을 파일로 저장하고 커널이 찾게 한다</span></button></li><li><button type="button"><span>커널의 메모리에 값을 직접 쓴다</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>2번.</b> 주소 하나만 넘기면 값이 몇 개든 된다. 사용자 모드의 프로그램은 커널의 메모리에 쓸 수 없다.</p></details>
+  </li>
+  <li data-answer="3">
+    <p><span>컴파일은 끝났는데 <code>undefined reference to `total'</code>이라는 오류가 나왔다. 확인할 것은?</span></p>
+    <ol><li><button type="button"><span><code>total()</code>을 부른 줄의 문법</span></button></li><li><button type="button"><span>실행할 때 넘긴 매개변수</span></button></li><li><button type="button"><span><code>total()</code>의 코드가 든 목적 파일을 함께 링크했는지</span></button></li><li><button type="button"><span>디스크에 빈 공간이 있는지</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>3번.</b> 링커가 <code>total</code>의 코드를 찾지 못했다는 뜻이다. 문법이 틀렸다면 컴파일러가 먼저 오류를 냈을 것이다.</p></details>
+  </li>
+  <li data-answer="2">
+    <p><span>실행 중인 프로그램 40개가 코드 3 MB짜리 라이브러리를 저마다 정적 링크했다. 모두 동적 링크로 바꾸면 라이브러리 코드가 차지하는 메모리는 얼마나 줄까?</span></p>
+    <ol><li><button type="button"><span>3 MB</span></button></li><li><button type="button"><span>117 MB</span></button></li><li><button type="button"><span>120 MB</span></button></li><li><button type="button"><span>줄지 않는다</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>2번.</b> 정적 링크에서는 3 × 40 = 120 MB를 쓴다. 동적 링크에서는 하나를 함께 쓰므로 3 MB만 있으면 된다. 차이는 117 MB다.</p></details>
+  </li>
+  <li data-answer="4">
+    <p><span>x86-64 Linux에서 만든 실행 파일을 ARM Linux 서버에 복사했더니 실행되지 않는다. 두 곳 모두 ELF 형식을 쓰고, 소스는 POSIX API만 쓴다. 알맞은 방법은?</span></p>
+    <ol><li><button type="button"><span>실행 파일의 이름을 바꾼다</span></button></li><li><button type="button"><span>파일 형식을 PE로 바꾼다</span></button></li><li><button type="button"><span>POSIX API를 쓰지 않게 소스를 다시 쓴다</span></button></li><li><button type="button"><span>ARM 서버용으로 소스를 다시 컴파일한다</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>4번.</b> API는 같지만 CPU 명령어와 시스템 콜 번호가 달라 ABI가 다르다. 소스는 그대로 두고 다시 컴파일하면 된다.</p></details>
+  </li>
+  <li data-answer="1">
+    <p><span>한 프로세스에 CPU를 이어서 주는 시간을 4ms에서 10ms로 바꿨다. 타이머 코드는 고치지 않았다. 바뀐 것은?</span></p>
+    <ol><li><button type="button"><span>정책만 바뀌었다</span></button></li><li><button type="button"><span>메커니즘만 바뀌었다</span></button></li><li><button type="button"><span>정책과 메커니즘이 모두 바뀌었다</span></button></li><li><button type="button"><span>둘 다 그대로다</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>1번.</b> 몇 ms를 줄지는 정책이고, 시간이 지나면 커널이 CPU를 되찾게 하는 타이머는 메커니즘이다. 둘을 나눠 두면 숫자만 바꿔도 된다.</p></details>
+  </li>
+  <li data-answer="3">
+    <p><span>파일 읽기를 1,000번 요청한다. 그림 4처럼 처리할 때 모드가 바뀌는 횟수는 마이크로커널이 모놀리식 커널보다 몇 번 많을까?</span></p>
+    <ol><li><button type="button"><span>4번</span></button></li><li><button type="button"><span>1,000번</span></button></li><li><button type="button"><span>2,000번</span></button></li><li><button type="button"><span>4,000번</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>3번.</b> 한 번 읽을 때 모놀리식 커널은 2번, 마이크로커널은 4번 바뀐다. 2번씩 더 바뀌므로 1,000번이면 2,000번이 많다.</p></details>
+  </li>
+  <li data-answer="2">
+    <p><span>사운드 드라이버에 잘못된 주소를 쓰는 오류가 있다. 드라이버를 Linux 모듈로 올렸을 때와 마이크로커널의 서버로 실행했을 때의 차이는?</span></p>
+    <ol><li><button type="button"><span>두 경우 모두 드라이버만 끝난다</span></button></li><li><button type="button"><span>모듈은 커널 전체를 멈출 수 있고, 서버는 그 프로세스만 끝난다</span></button></li><li><button type="button"><span>모듈은 드라이버만 끝나고, 서버는 커널 전체를 멈춘다</span></button></li><li><button type="button"><span>두 경우 모두 커널 전체가 멈춘다</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>2번.</b> 모듈은 커널 모드에서 커널과 같은 주소 공간을 쓰므로 커널의 데이터를 망가뜨릴 수 있다. 마이크로커널의 서버는 사용자 모드의 프로세스라 다시 켜면 된다.</p></details>
+  </li>
+  <li data-answer="2">
+    <p><span>커널이 든 디스크를 빼고 전원을 켰다. 어디까지 진행될까?</span></p>
+    <ol><li><button type="button"><span>CPU가 아무 코드도 실행하지 못한다</span></button></li><li><button type="button"><span>부트스트랩이 하드웨어를 점검하고 커널을 찾다가 멈춘다</span></button></li><li><button type="button"><span>커널이 메모리에 올라온 다음 멈춘다</span></button></li><li><button type="button"><span>커널은 실행되지만 셸이 뜨지 않는다</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>2번.</b> 부트스트랩 프로그램은 디스크가 아니라 ROM에 있어서 먼저 실행된다. 하드웨어 점검까지는 하지만 메모리에 올릴 커널을 찾지 못한다.</p></details>
+  </li>
+  <li data-answer="4">
+    <p><span>커널을 새로 만들면서 initramfs에 디스크 드라이버를 넣지 않았다. 어디에서 멈출까?</span></p>
+    <ol><li><button type="button"><span>펌웨어가 하드웨어를 점검할 때</span></button></li><li><button type="button"><span>부트로더가 커널을 메모리에 올릴 때</span></button></li><li><button type="button"><span>첫 프로세스가 로그인 화면을 띄울 때</span></button></li><li><button type="button"><span>커널이 루트 파일 시스템을 연결할 때</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>4번.</b> 부트로더는 커널과 initramfs를 메모리에 올렸으므로 커널은 실행된다. 디스크를 읽을 드라이버가 없어 루트 파일 시스템을 연결하지 못한다.</p></details>
+  </li>
+  <li data-answer="1">
+    <p><span>요청 200개 가운데 198개는 1ms, 2개는 101ms가 걸렸다. 평균은 2ms다. 카운터로 평균만 보면 놓치는 것은?</span></p>
+    <ol><li><button type="button"><span>오래 걸린 요청이 있다는 사실</span></button></li><li><button type="button"><span>요청의 개수</span></button></li><li><button type="button"><span>전체에 걸린 시간의 합</span></button></li><li><button type="button"><span>대부분의 요청이 처리됐다는 사실</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>1번.</b> 합계와 개수로는 평균만 알 수 있다. 2ms가 걸린 요청은 하나도 없고, 100개에 1개는 101ms를 기다렸다. 요청마다 걸린 시간을 추적해야 보인다.</p></details>
+  </li>
+</ol></div>
+
+<h2>참고 자료</h2>
+<ul>
+  <li>Silberschatz, Galvin, Gagne, <em>Operating System Concepts</em> 10판 2장, <a href="https://www.os-book.com/OS10/slide-dir/index.html">공식 슬라이드</a></li>
+  <li>Linux man-pages, <a href="https://man7.org/linux/man-pages/man2/syscalls.2.html">syscalls(2)</a>, <a href="https://man7.org/linux/man-pages/man2/syscall.2.html">syscall(2)</a>, <a href="https://man7.org/linux/man-pages/man1/strace.1.html">strace(1)</a>, <a href="https://man7.org/linux/man-pages/man8/ld.so.8.html">ld.so(8)</a></li>
+  <li>Linux 커널 문서, <a href="https://docs.kernel.org/filesystems/ramfs-rootfs-initramfs.html">ramfs, rootfs and initramfs</a></li>
+  <li>eBPF, <a href="https://ebpf.io/what-is-ebpf/">What is eBPF?</a></li>
+</ul>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+
+  // 단계 설명: 줄 어디를 눌러도 그 단계로 감. 줄 안의 링크와 주석은 원래대로 동작하고, 글자를 끌어 선택할 때는 넘어가지 않음
+  const stepList = (id, pick) => {
+    const items = [...$(id).children];
+    items.forEach((item, i) => {
+      const number = document.createElement('button');
+      number.type = 'button'; number.textContent = i + 1;
+      number.setAttribute('aria-label', `${i + 1}단계 ${item.querySelector('b').textContent}`);
+      item.prepend(number);
+      item.onclick = event => {
+        const inner = event.target.closest('a, button');
+        if ((!inner || inner === number) && !getSelection().toString()) pick(i);
+      };
+    });
+    return index => items.forEach((item, i) => { item.classList.toggle('on', i === index); item.firstChild.setAttribute('aria-pressed', i === index); });
+  };
+
+  // 블로그 상단 메뉴가 있으면 휴대폰에서 붙여 둔 그림을 그 아래에 둠
+  const head = document.querySelector('.site-header');
+  if (head) for (const item of document.querySelectorAll('#boot, #quiz')) item.style.setProperty('--head', `${head.offsetHeight}px`);
+
+  // 부팅: 단계마다 CPU가 실행하는 코드, 버스로 오가는 것, 쓰는 저장 장소
+  const boots = [
+    ['아직 없음', '첫 주소는 ROM', ['rom']], ['부트스트랩', '명령어 읽기', ['rom']], ['부트스트랩', '점검 신호', ['ram', 'disk']],
+    ['부트스트랩', '커널 찾기', ['disk']], ['부트스트랩', '커널 복사', ['disk', 'ram']], ['커널', '명령어 읽기', ['ram']],
+  ];
+  const drawBoot = stage => {
+    const [cpu, bus, used] = boots[stage], loaded = stage > 3;
+    $('boot-cpu').textContent = cpu; $('boot-bus').textContent = bus;
+    for (const place of ['rom', 'ram', 'disk']) $(`boot-${place}`).classList.toggle('on', used.includes(place));
+    $('boot-kernel').textContent = loaded ? '커널' : '커널 없음'; $('boot-kernel').className = `cell ${loaded ? 'os' : 'none empty'}`;
+    markBoot(stage);
+  };
+  const markBoot = stepList('boot-steps', drawBoot);
+  drawBoot(0);
+
+  // 퀴즈: 한 문제씩 카드로 보여 주고, 누른 보기마다 결과를 적고, 정답을 모두 찾으면 풀이를 펼침
+  const quiz = $('quiz'), cards = [...quiz.querySelectorAll(':scope > ol > li')];
+  const dots = document.createElement('div'), foot = document.createElement('div');
+  dots.className = 'dots'; foot.className = 'ctrl';
+  foot.innerHTML = '<button type="button">이전</button><p aria-live="polite"></p><button type="button" class="go">다음</button>';
+  const [back, count, next] = foot.children;
+  let page = 0;
+  // 문제마다 상태를 화면에서 읽음: 틀린 보기를 누른 적이 있으면 wrong, 정답만 모두 찾았으면 right
+  const solved = card => card.querySelectorAll('.right').length === card.dataset.answer.split(',').length;
+  const stateOf = card => card.querySelector('.wrong') ? 'wrong' : solved(card) ? 'right' : '';
+  const drawQuiz = () => {
+    cards.forEach((card, i) => {
+      const dot = dots.children[i], state = stateOf(card);
+      card.classList.toggle('now', i === page); dot.className = state;
+      dot.toggleAttribute('aria-current', i === page);
+      dot.setAttribute('aria-label', `${i + 1}번 문제${{ right: ', 한 번에 맞힘', wrong: ', 틀린 적 있음' }[state] ?? ''}`);
+    });
+    const done = cards.filter(solved).length, clean = cards.filter(card => stateOf(card) === 'right').length;
+    count.textContent = done === cards.length ? `한 번에 맞힘 ${clean} / ${cards.length}` : `${page + 1} / ${cards.length}`;
+    back.disabled = page === 0;
+    next.textContent = done === cards.length && page === cards.length - 1 ? '다시 풀기' : '다음';
+    next.disabled = page === cards.length - 1 && done < cards.length;
+  };
+  const turn = index => {
+    page = index; drawQuiz();
+    // 풀이를 읽고 넘어가면 다음 문제의 첫 줄이 화면 위로 벗어나 있을 수 있음
+    if (quiz.getBoundingClientRect().top < (head?.offsetHeight ?? 0)) quiz.scrollIntoView();
+  };
+  cards.forEach((card, i) => {
+    const answers = card.dataset.answer.split(',').map(Number), dot = document.createElement('button');
+    dot.type = 'button'; dot.textContent = i + 1; dot.onclick = () => turn(i); dots.append(dot);
+    card.querySelectorAll(':scope > ol button').forEach((button, k) => {
+      button.onclick = () => {
+        if (button.className) return;
+        const right = answers.includes(k + 1), mark = document.createElement('b');
+        button.className = right ? 'right' : 'wrong';
+        mark.textContent = right ? '정답' : '오답'; mark.setAttribute('role', 'status');
+        button.append(mark);
+        if (solved(card)) card.querySelector('details').open = true;
+        drawQuiz();
+      };
+    });
+  });
+  back.onclick = () => turn(page - 1);
+  next.onclick = () => {
+    if (page < cards.length - 1) { turn(page + 1); return; }
+    for (const card of cards) {
+      card.querySelector('details').open = false;
+      card.querySelectorAll(':scope > ol button').forEach(button => { button.className = ''; button.querySelector('b')?.remove(); });
+    }
+    turn(0);
+  };
+  quiz.append(dots, foot); quiz.classList.add('card'); drawQuiz();
+
+  // 암기 주석은 글 끝으로 가지 않고 그 자리에 설명을 띄움
+  for (const mark of document.querySelectorAll('sup > a[aria-label^="주석 ⚙️"]'))
+    mark.addEventListener('click', event => { event.preventDefault(); mark.focus({ preventScroll: true }); });
+
+  // 글 끝의 주석 목록을 접고, 본문의 주석 번호를 누르면 펼쳐서 그 주석으로 감. 목록은 이 스크립트 뒤에 있어 다 읽은 다음에 접음
+  const foldNotes = () => {
+    const notes = document.querySelector('.ken-annotations > ol');
+    if (!notes) return;
+    const fold = document.createElement('details');
+    fold.innerHTML = `<summary style="font-size:16px">주석 ${notes.children.length}개</summary>`;
+    notes.style.cssText = 'display:grid; grid-template-columns:minmax(0, 1fr); gap:6px; margin:12px 0 0; padding:0; list-style:none';
+    notes.parentElement.replaceChildren(fold);
+    fold.append(notes);
+    for (const link of document.querySelectorAll('.ken-annotation-ref > a'))
+      link.addEventListener('click', event => { if (!event.defaultPrevented) fold.open = true; });
+    const target = location.hash.startsWith('#annotation-') && document.getElementById(location.hash.slice(1));
+    if (target && fold.contains(target)) { fold.open = true; target.scrollIntoView(); }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', foldNotes);
+  else foldNotes();
+}
+</script>

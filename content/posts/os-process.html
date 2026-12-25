@@ -1,0 +1,2494 @@
+---
+title: 프로세스
+summary: 프로세스의 메모리 배치와 상태부터 문맥 교환, fork와 exec, 좀비와 고아, 프로세스 간 통신까지 정리했다.
+date: 2026-12-26
+status: published
+series: operating-system
+order: 3
+tags: [운영체제, 프로세스]
+---
+<style>
+/* 색의 뜻: 회색은 사용자 프로그램, 갈색은 커널, 옅은 회색은 하드웨어. 글 전체에서 같게 쓰고 테두리는 한 색만 씀
+   색은 Radix Colors의 sand와 bronze, 테두리 그림은 DoodleCSS(MIT, (c) 2021 Chris McCormick) */
+.box { --paper:#f9f9f8; --text:#21201c; --line:#3c3c3c; --user:#cfceca; --os:#c2a499; --hw:#e9e8e6; --box-line:url(data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22120.1%22%20height=%2261.3%22%20viewBox=%220%200%20112.6%2057.5%22%3E%3Cpath%20fill=%22none%22%20stroke=%22%233c3c3c%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20stroke-width=%223%22%20d=%22M15.5%202h16.7c5%20.2%2012.7%201%2019.1.7%204.3.5%208.6-.3%2013%20.3%206.1%200%2012.3-1%2018.4-.7%205.9.4%2010.1.5%2017.6.4%207.4-.5%2010.7%200%2010.2%207.3q-.3%209-.1%2016c0%208.7%201.3%2025-.6%2027.6-3%203.8-10%201-14.3%201.2-4-.2-9.6%201-13.5%200-5-.7-8.3.7-13.2.3-5%200-9.7-.8-14.5.3a64%2064%200%200%201-19.2-.5c-5.9-.9-10%200-15.9-.1-4.7%200-15%201.8-16.6%200S2.2%2043%202.2%2039.1c-.4-9.2-.5-15.6.1-24.8.1-1.6-1.1-8.4%200-10.2C4.7.5%2011.6%202.5%2015.5%202%22/%3E%3C/svg%3E); --frame-line:url(data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22263.1%22%20height=%22140.1%22%20viewBox=%220%200%20246.7%20131.3%22%3E%3Cg%20fill=%22none%22%20stroke=%22%233c3c3c%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20stroke-width=%223%22%3E%3Cpath%20d=%22M2.1%2021.6c-.2%2012.5%202%2025%20.9%2037.4q-.5%2012.3.1%2024.4c0%2012.7-.7%2024.4.1%2037.1%203.3%205.8%2010.1%207.6%2016%208.2%204.6%200%209.1-.7%2013.7%200%206.8.8%2014%201.4%2020.8.7%208.3-.5%2013.7-.1%2022%200l7.2-.5%22/%3E%3Cpath%20d=%22M82.1%20129c14.3-.7%2028.6-.3%2043-.4%2014-.8%2028.2%201%2042.2-.6%2013.3-1%2026.7.2%2040.1-.5%207.2-.7%2014.4.2%2021.6-.4%206.8-.5%2011.8-.2%2013.2-6q.3-7.3%201.2-14.5m0-.2q.5-10.5%201.4-21c.7-10.6-.4-21.2-.7-31.8q-1.1-20.2-1-40.6c1.7-7.4-4.3-12.8-11.5-11l-24.5%201.5c-6%20.9-12-.1-18%20.3-6.5-.4-13.1-1.6-19.6%200-10.7.5-21.3-1-32-.5-8.6.1-17.1%201-25.7%200h-5m-.2.1c-8.3-.1-16.6%200-24.9-1.3-11.5-.8-23%201.4-34.6%201.4q-12.2.3-24.4-.5c-6-.3-12-1.2-18-1.1-3.8%201.8-3%206.9-3%2010.4q0%204.5.4%208.8%22/%3E%3C/g%3E%3C/svg%3E); --ring-line:url(data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%2239.9%22%20height=%2239.9%22%20viewBox=%220%200%2039.9%2039.9%22%3E%3Cpath%20fill=%22none%22%20stroke=%22%233c3c3c%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20stroke-width=%223%22%20d=%22M12.2%201.8c-2%20.7-6.4%202.9-7.4%204.9-2.4%204-2.4%207.4-2.8%2012.8%200%204.7%200%208.2%202.7%2012.1%203.1%204.6%208.8%206.6%2014.1%206.8a19%2019%200%200%200%2012.3-2.6c2.1-1.3%204.2-3.1%205-5.7%201.2-3.7%201.4-5.7%201.8-9.6a23%2023%200%200%200-3.1-12%2020%2020%200%200%200-6.5-5.3c-3.1-1.6-7-1.2-10.4-1.4-2.9-.3-7.4-.2-9.8%201.9%22/%3E%3C/svg%3E); }
+:root[data-theme="dark"] .box { --paper:#191918; --text:#eeeeec; --line:#b5b3ad; --user:#494844; --os:#6f5f58; --hw:#2a2a28; --box-line:url(data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22120.1%22%20height=%2261.3%22%20viewBox=%220%200%20112.6%2057.5%22%3E%3Cpath%20fill=%22none%22%20stroke=%22%23b5b3ad%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20stroke-width=%223%22%20d=%22M15.5%202h16.7c5%20.2%2012.7%201%2019.1.7%204.3.5%208.6-.3%2013%20.3%206.1%200%2012.3-1%2018.4-.7%205.9.4%2010.1.5%2017.6.4%207.4-.5%2010.7%200%2010.2%207.3q-.3%209-.1%2016c0%208.7%201.3%2025-.6%2027.6-3%203.8-10%201-14.3%201.2-4-.2-9.6%201-13.5%200-5-.7-8.3.7-13.2.3-5%200-9.7-.8-14.5.3a64%2064%200%200%201-19.2-.5c-5.9-.9-10%200-15.9-.1-4.7%200-15%201.8-16.6%200S2.2%2043%202.2%2039.1c-.4-9.2-.5-15.6.1-24.8.1-1.6-1.1-8.4%200-10.2C4.7.5%2011.6%202.5%2015.5%202%22/%3E%3C/svg%3E); --frame-line:url(data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22263.1%22%20height=%22140.1%22%20viewBox=%220%200%20246.7%20131.3%22%3E%3Cg%20fill=%22none%22%20stroke=%22%23b5b3ad%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20stroke-width=%223%22%3E%3Cpath%20d=%22M2.1%2021.6c-.2%2012.5%202%2025%20.9%2037.4q-.5%2012.3.1%2024.4c0%2012.7-.7%2024.4.1%2037.1%203.3%205.8%2010.1%207.6%2016%208.2%204.6%200%209.1-.7%2013.7%200%206.8.8%2014%201.4%2020.8.7%208.3-.5%2013.7-.1%2022%200l7.2-.5%22/%3E%3Cpath%20d=%22M82.1%20129c14.3-.7%2028.6-.3%2043-.4%2014-.8%2028.2%201%2042.2-.6%2013.3-1%2026.7.2%2040.1-.5%207.2-.7%2014.4.2%2021.6-.4%206.8-.5%2011.8-.2%2013.2-6q.3-7.3%201.2-14.5m0-.2q.5-10.5%201.4-21c.7-10.6-.4-21.2-.7-31.8q-1.1-20.2-1-40.6c1.7-7.4-4.3-12.8-11.5-11l-24.5%201.5c-6%20.9-12-.1-18%20.3-6.5-.4-13.1-1.6-19.6%200-10.7.5-21.3-1-32-.5-8.6.1-17.1%201-25.7%200h-5m-.2.1c-8.3-.1-16.6%200-24.9-1.3-11.5-.8-23%201.4-34.6%201.4q-12.2.3-24.4-.5c-6-.3-12-1.2-18-1.1-3.8%201.8-3%206.9-3%2010.4q0%204.5.4%208.8%22/%3E%3C/g%3E%3C/svg%3E); --ring-line:url(data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%2239.9%22%20height=%2239.9%22%20viewBox=%220%200%2039.9%2039.9%22%3E%3Cpath%20fill=%22none%22%20stroke=%22%23b5b3ad%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20stroke-width=%223%22%20d=%22M12.2%201.8c-2%20.7-6.4%202.9-7.4%204.9-2.4%204-2.4%207.4-2.8%2012.8%200%204.7%200%208.2%202.7%2012.1%203.1%204.6%208.8%206.6%2014.1%206.8a19%2019%200%200%200%2012.3-2.6c2.1-1.3%204.2-3.1%205-5.7%201.2-3.7%201.4-5.7%201.8-9.6a23%2023%200%200%200-3.1-12%2020%2020%200%200%200-6.5-5.3c-3.1-1.6-7-1.2-10.4-1.4-2.9-.3-7.4-.2-9.8%201.9%22/%3E%3C/svg%3E); }
+.box { --text2:color-mix(in srgb, var(--text) 76%, var(--paper)); --muted:color-mix(in srgb, var(--text) 68%, var(--paper)); --faint:color-mix(in srgb, var(--line) 45%, var(--paper)); --c:var(--paper); }
+.user { --c:var(--user); } .os { --c:var(--os); } .hw { --c:var(--hw); } .none { --c:var(--paper); }
+
+/* 정의: 절 첫머리의 세로 막대 인용 블록 */
+.def { margin:16px 0 22px; padding:2px 0 2px 18px; border-left:3px solid var(--text); border-radius:0; background:none; color:var(--text); font-size:17px; line-height:1.75; }
+.def p { margin:0; } .def p + p { margin-top:8px; }
+/* 절 안의 작은 제목과 들여쓴 목록, :where로 우선순위를 낮춰 그림과 퀴즈의 목록은 건드리지 않음 */
+h4 { margin:32px 0 6px; font-size:19px; line-height:1.5; }
+:is(ul,ol):where(:not([class],[id])) { margin:12px 0 18px; padding-left:26px; } h4 + :is(ul,ol) { margin-top:0; }
+li > :is(ul,ol):where(:not([class],[id])) { margin:0; padding-left:24px; }
+:is(ul,ol):where(:not([class],[id])) > li { margin:5px 0; } :is(ul,ol):where(:not([class],[id])) > li::marker { color:var(--muted); }
+/* 색 블록: 목록으로 끊으면 까닭이 이어지지 않는 문장만 넣음 */
+.tint { margin:18px 0; padding:14px 18px; border-radius:8px; background:color-mix(in srgb, #c2a499 26%, var(--card)); font-size:16px; line-height:1.75; }
+.tint code { background:color-mix(in srgb, var(--text) 8%, transparent)!important; color:inherit!important; }
+/* 주의할 점: 이모지는 여기서 붙이므로 본문에 쓰지 않음 */
+.callout { position:relative; margin:20px 0; padding:14px 18px 14px 52px; border-radius:8px; background:color-mix(in srgb, #e0a100 16%, var(--card)); font-size:16px; line-height:1.75; }
+.callout::before { content:"⚠️"; position:absolute; left:18px; font-size:19px; line-height:1.5; }
+.callout strong { display:block; }
+/* 그림과 눌러 보는 상자의 공통 틀 */
+figure { margin:26px 0; }
+.box { padding:18px; color:var(--text); }
+/* 손그림 테두리: 두께를 border-image-width로만 주어 배치는 밀리지 않음, 채움은 선 안쪽까지만 칠함 */
+.box, .cell, .bus, .track, .ctrl button, .regs dl div { border:2px solid transparent; border-image:var(--box-line) 10 / 9px stretch; background:linear-gradient(var(--fill, var(--c)), var(--fill, var(--c))) center / calc(100% - 6px) calc(100% - 6px) no-repeat; }
+.box { --fill:var(--paper); border-image:var(--frame-line) 10 / 12px stretch; } .box > * { --fill:initial; }
+/* 짧은 말에만 손글씨를 씀 */
+.box :is(.box-title,.name,.cell,.gap,.bus,.edge,.hop,.lane,.track i,.time > span,.key,.ctrl button,label,text), .dots button { font-family:LeeSeoyun,var(--font-sans),sans-serif; font-weight:400; }
+.box .cell :is(b,small,code) { color:inherit; font-family:inherit; font-weight:400; }
+.box a { color:var(--text); } .box code { background:color-mix(in srgb, var(--text) 9%, transparent)!important; color:inherit!important; }
+.box > * { min-width:0; }
+.box-title { margin:0 0 14px; font-size:23px; line-height:1.4; }
+.box-title b { margin-right:4px; color:var(--muted); font-weight:400; }
+.box-title span { display:block; color:var(--muted); font-family:var(--font-sans),sans-serif; font-size:14px; line-height:1.6; }
+.say { min-height:1.7em; margin:14px 0 0; font-size:15px; line-height:1.7; }
+figcaption { margin-top:8px; color:var(--muted); text-align:left; line-height:1.6; }
+.callout code { background:var(--card)!important; }
+
+/* 칸 하나: 뜻에 맞는 색으로 채움, .line은 채우지 않은 같은 종류 */
+.cell { padding:10px 8px; color:var(--text); font-size:19px; line-height:1.25; text-align:center; }
+.cell small { display:block; font-size:17px; } .cell code { font-size:17px; }
+.row { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:8px; }
+.stack { display:grid; gap:8px; }
+.pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px; }
+.pair h4, .pair .name { margin:0 0 10px; font-size:20px; line-height:1.4; }
+.bus { height:30px; font-size:17px; line-height:26px; text-align:center; }
+.edge { display:flex; align-items:center; gap:10px; color:var(--text2); font-size:17px; line-height:1.3; }
+.edge::before, .edge::after { content:""; flex:1; border-top:2px dashed var(--faint); }
+
+.hop { display:grid; grid-template-columns:minmax(0,4fr) minmax(0,1fr); margin:0; color:var(--text2); font-size:17px; line-height:1.3; text-align:center; } .hop code { font-family:inherit; font-size:inherit; white-space:nowrap; }
+
+/* 버튼 */
+.ctrl { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+.ctrl button { min-height:44px; padding:8px 15px; color:var(--text); font-size:19px; line-height:1.25; cursor:pointer; }
+.ctrl button:hover { --fill:var(--hw); }
+.ctrl button[aria-pressed="true"], .ctrl .go { --fill:var(--text); color:var(--paper); }
+.ctrl button:disabled { opacity:.45; cursor:default; }
+button:focus-visible, summary:focus-visible { outline:3px solid var(--text); outline-offset:2px; }
+
+/* 시간 막대 */
+.time { display:grid; grid-template-columns:62px minmax(0,1fr); gap:8px 10px; align-items:center; }
+.time > span { font-size:19px; line-height:1.25; }
+.track { display:flex; height:44px; padding:2px 3px; overflow:hidden; }
+.track i { flex:1 1 0; min-width:0; overflow:hidden; color:var(--text); font-size:19px; font-style:normal; line-height:36px; text-align:center; white-space:nowrap; background:var(--c); }
+.track i.none { background:none; color:var(--muted); }
+.track i.wait { background:repeating-linear-gradient(135deg, transparent 0 5px, var(--faint) 5px 7px); }
+.key { display:flex; flex-wrap:wrap; gap:4px 16px; margin:12px 0 0; color:var(--text2); font-size:17px; }
+.key span::before { content:""; display:inline-block; width:12px; height:12px; margin-right:6px; border:1px solid var(--faint); border-radius:3px; vertical-align:-1px; background:var(--c); }
+.key .wait::before { background:repeating-linear-gradient(135deg, transparent 0 3px, var(--faint) 3px 5px); }
+
+.dots button { width:34px; height:34px; padding:0; border:2px solid transparent; border-image:var(--ring-line) 16 / 16px stretch; border-radius:50%; background:var(--paper); color:var(--text); font-size:19px; line-height:1; cursor:pointer; }
+.dots button { position:relative; }
+.dots button::after { content:""; position:absolute; inset:-7px -3px; }
+.quiz .dots button[aria-current] { background:var(--text); color:var(--paper); transform:scale(1.18); }
+/* 단계 설명: 줄 전체를 눌러 고르고, 번호는 키보드로도 누를 수 있는 버튼 */
+.steps { margin:16px 0 0; padding:0; list-style:none; font-size:15px; line-height:1.65; }
+.steps li { cursor:pointer; display:grid; grid-template-columns:24px minmax(0,1fr); gap:0 6px; padding:8px 10px; border-radius:7px; }
+.steps li > button { align-self:start; padding:0; border:0; background:none; color:inherit; font:inherit; font-weight:700; text-align:left; cursor:pointer; }
+@media (hover:hover) { .steps li:hover { background:color-mix(in srgb, var(--hw) 55%, var(--paper)); } }
+.steps li.on { background:var(--hw); }
+
+
+
+
+
+/* 여러 칸을 나란히 두는 그림: 휴대폰에서도 양쪽을 비교해야 해서 세로로 쌓지 않음 */
+.pair.side { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+#capacity { --make:#b5dccb; --stop:#d99a7c; } :root[data-theme="dark"] #capacity { --make:#2c5f4d; --stop:#96553a; } #capacity .make { --c:var(--make); } #capacity .stop { --c:var(--stop); } @media (max-width:600px) { #capacity .stop span { display:none; } }
+.pair.split { gap:48px; } .pair.split .net { max-width:380px; font-size:18px; } .pair.split > :last-child { position:relative; } .pair.split > :last-child::before { content:""; position:absolute; inset:0 auto 0 -25px; border-left:2px dashed var(--line); } @media (max-width:600px) { .pair.split { gap:36px; } .pair.split .net { font-size:20px; } .pair.split > :last-child::before { inset:-19px 0 auto; border:0; border-top:2px dashed var(--line); } }
+.trio { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; } .trio .name, #queues .name { margin:0 0 8px; font-size:18px; line-height:1.3; }
+.cell.on { border-image-width:15px; } .cell.shut { opacity:.6; background:none; border:2px dashed var(--faint); border-image:none; }
+.cell.half { width:calc(50% - 4px); } .gap { display:grid; place-content:center; min-height:44px; color:var(--muted); font-size:17px; text-align:center; }
+.hop:has(> :only-child) { grid-template-columns:1fr; } .pair .hop { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.track i.ready { background:var(--hw); } .track i.cut { border-left:2px dashed var(--line); }
+.track u { padding:1px 6px; border-radius:4px; background:var(--paper); text-decoration:none; }
+.ticks { position:relative; height:22px; margin:0 3px; color:var(--text2); font-family:LeeSeoyun,var(--font-sans),sans-serif; font-size:17px; line-height:1.3; }
+.ticks span { position:absolute; transform:translateX(-50%); white-space:nowrap; } .ticks span:first-child[style="left:0"] { transform:none; } .ticks span[style="left:100%"] { transform:translateX(-100%); }
+
+figure .stack .edge { margin:0; } figure > .name { margin:0 0 8px; font-size:20px; line-height:1.4; } .ctrl .go:disabled { --fill:var(--paper); color:var(--text); }
+
+/* 메모리 배치: 단계가 바뀌어도 전체 높이는 그대로 */
+#memory .stack { display:flex; flex-direction:column; min-height:384px; margin:6px 0; } #memory .cell { flex:none; min-height:46px; } #memory .gap { flex:1 1 0; } #memory .edge { margin:0; }
+
+/* 상태 변화: 고른 화살표만 진하게 */
+#states { max-width:480px; font-size:18px; } #states rect.end { stroke:var(--faint); stroke-dasharray:5 5; } #states text.end { fill:var(--muted); } #states g circle { stroke-width:1.6; } #states g text { font-size:14px; } #states g { opacity:.5; } #states g.on { opacity:1; } #states g.on path { stroke-width:4.5; } #states g.on circle { fill:var(--text); } #states g.on text { fill:var(--paper); }
+
+/* 암기 주석: 대괄호와 이름을 숨기고 톱니바퀴만 보임 */
+sup > a[aria-label^="주석 ⚙️"] { display:inline-block; padding:0 4px; font-size:0; text-decoration:none; } sup > a[aria-label^="주석 ⚙️"]::before { content:"⚙️"; font-size:17px; line-height:1.3; }
+
+/* 시간표: 고른 칸만 테두리를 굵게 */
+#slices .track i { cursor:pointer; } #slices .track i.on { box-shadow:inset 0 0 0 3px var(--line); } #slices i:focus-visible { outline:2px solid var(--text); outline-offset:2px; }
+.marks { position:relative; height:28px; margin:0 3px; } .marks::before { content:""; position:absolute; inset:50% 0 auto; border-top:2px dashed var(--faint); }
+.marks b { position:absolute; top:3px; width:22px; height:22px; margin-left:-11px; border:2.4px solid var(--line); border-radius:50%; background:var(--paper); cursor:pointer; } .marks b.on { background:var(--text); } #slices b:focus-visible { outline:2px solid var(--text); outline-offset:2px; }
+#slices-say { margin-top:14px; }
+
+/* 큐: 이름 옆에 줄 선 프로세스 */
+#queues { display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px 16px; align-items:center; } #queues .name { margin:0; }
+#queues .line { display:flex; gap:8px; align-items:center; min-height:46px; } #queues .cell { min-width:56px; } #queues .cell:has(span) { padding-inline:10px; } #queues .line .cell span { margin-left:4px; color:inherit; } #queues .line span { color:var(--muted); font-size:15px; }
+
+/* 문맥 교환 */
+.regs dl { display:grid; gap:5px; margin:0; } .regs dl div { display:flex; justify-content:space-between; gap:6px; padding:7px 10px; font-size:15px; line-height:1.5; }
+.regs dt { color:var(--text2); } .regs dd { margin:0; font-family:var(--font-mono),monospace; font-weight:600; } .regs dl .on { --fill:var(--os); }
+
+/* 원형 버퍼와 파이프 */
+.slot { text-align:center; } .slot small { display:block; font-family:LeeSeoyun,var(--font-sans),sans-serif; font-size:16px; line-height:1.6; } .slot .cell { padding-inline:2px; }
+#sockets .net { max-width:460px; font-size:18px; } #tcp .net { max-width:480px; font-size:18px; } :is(#rpc,#grpc) .net { max-width:520px; font-size:18px; } :is(#rpc,#grpc) .small { font-size:16px; } :is(#rpc,#msa) .start { text-anchor:start; } #rpc .end { text-anchor:end; } .quiz > ol > li.given > p { grid-template-columns:58px minmax(0,1fr); } .quiz > ol > li.given > p::before { content:"🥕 " counter(quiz) "."; } #endian .net .how { text-anchor:start; fill:var(--muted); } #endian .net .num { font-size:21px; } #pipes { --write:#b5dccb; } :root[data-theme="dark"] #pipes { --write:#2c5f4d; } #pipes .net { max-width:288px; } @media (max-width:600px) { #pipes .net { max-width:230px; } } #pipes .write { --c:var(--write); } #pipes .off { fill:var(--muted); } #pipes .small { font-size:17px; } #pipes rect.sign { stroke:var(--faint); } .ways .tall { display:grid; align-content:center; } .ways { height:calc(100% - 38px); } .ways .cell:last-child { align-self:stretch; } .ways:has(.tall) { grid-template-rows:auto auto 1fr; }
+
+/* 퀴즈: 보기 한 줄이 버튼 하나, 누른 보기에는 색과 함께 글자로도 결과를 적음 */
+.quiz { margin:18px 0 26px; scroll-margin-top:calc(var(--head, 0px) + 12px); }
+.quiz ol { margin:0; padding:0; list-style:none; } .quiz li { margin:0; }
+.quiz > ol { counter-reset:quiz; } .quiz > ol > li { counter-increment:quiz; } .quiz > ol > li + li { margin-top:22px; }
+.quiz > ol > li > p { display:grid; grid-template-columns:32px minmax(0,1fr); margin:0 0 8px; font-weight:700; line-height:1.65; } .quiz > ol > li > p::before { content:counter(quiz) "."; }
+.quiz ol ol { counter-reset:option; } .quiz ol ol li { counter-increment:option; }
+.quiz ol ol button { display:flex; gap:10px; width:100%; min-height:44px; align-items:center; padding:8px 10px; border:0; border-radius:7px; background:none; color:var(--text); font:inherit; font-size:16px; line-height:1.5; text-align:left; cursor:pointer; }
+.quiz ol ol button::before { content:counter(option) ")"; flex:none; align-self:start; } .quiz ol ol button b { flex:none; margin-left:auto; font-size:15px; }
+@media (hover:hover) { .quiz ol ol button:hover { background:color-mix(in srgb, var(--hw) 55%, var(--paper)); } }
+.quiz ol ol button.right { background:var(--os); } .quiz ol ol button.wrong { background:var(--hw); }
+.quiz details { margin:8px 0 0; padding:0 10px; border:0; background:none; font-size:15px; } .quiz details p { margin:6px 0 0; }
+/* 카드: 모든 문제를 한 자리에 겹쳐 두고 하나만 보임, 가장 긴 문제에 높이가 맞아 아래 번호가 움직이지 않음 */
+.quiz.card > ol { display:grid; grid-template-columns:minmax(0,1fr); } .quiz.card > ol > li { grid-area:1 / 1; margin:0; }
+/* 코드가 있는 문제: 보기를 두 줄로 놓아 카드 높이를 줄임 */
+.quiz pre { margin:8px 0; padding:12px 14px!important; } .quiz pre code { background:none!important; } .quiz pre::before, .quiz pre .code-copy { display:none; } .quiz pre + ol { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); } .quiz.card > ol > li:not(.now) { visibility:hidden; } .quiz.card > ol > li:not(.now) details p { display:none; }
+.quiz .dots { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:16px; padding-top:18px; border-top:2px dashed var(--faint); }
+.quiz .ctrl { flex-wrap:nowrap; align-items:center; justify-content:space-between; } .quiz .ctrl button { flex:none; } .quiz .ctrl p { margin:0; font-size:15px; line-height:1.4; text-align:center; }
+.quiz .dots .right { background:var(--os); } .quiz .dots .wrong { background:var(--user); }
+
+.net { display:block; width:100%; max-width:320px; height:auto; margin:auto; font-size:20px; }
+.net path { fill:none; stroke:var(--line); stroke-width:2.4; stroke-linecap:round; } .net circle, .net rect { fill:var(--c); stroke:var(--line); stroke-width:2.4; } .net .data { stroke-width:4.5; } .net .sign { stroke-dasharray:5 5; } .net text { fill:var(--text); text-anchor:middle; }
+td code { overflow-wrap:normal; white-space:nowrap; }
+/* 휴대폰에서는 아래 설명을 눌러도 바뀌는 그림이 보이게 위에 붙여 둠 */
+@media (max-width:600px) and (min-height:600px) {
+  .stage { position:sticky; top:var(--head, 0px); z-index:1; box-shadow:0 0 0 6px var(--paper); background:var(--paper); }
+}
+@media (max-width:600px) {
+  .box { padding:14px 12px; }
+  .pair { grid-template-columns:minmax(0,1fr); }
+  .cell, .track i { font-size:15.2px; } .cell { padding-inline:4px; } .cell small, .cell code { font-size:14.4px; }
+  .say { min-height:3.4em; } #slices-say { min-height:5.1em; }
+  .regs dl div { padding-inline:6px; font-size:14px; } .trio { gap:8px; }
+  #memory .stack { min-height:306px; gap:5px; } #memory .cell { min-height:0; padding-block:8px; } #memory .gap { min-height:30px; }
+}
+</style>
+
+<h2>학습 목표</h2>
+<ul>
+  <li>프로그램이 프로세스가 될 때 메모리에 무엇이 생기는지 설명할 수 있음</li>
+  <li>프로세스의 상태가 언제 어떻게 바뀌는지 말할 수 있음</li>
+  <li>문맥 교환에서 무엇을 저장하고 복원하는지 설명할 수 있음</li>
+  <li><code>fork()</code>, <code>exec()</code>, <code>wait()</code>가 이어지는 순서를 따라갈 수 있음</li>
+  <li>좀비와 고아가 생기는 까닭과 없어지는 과정을 구분할 수 있음</li>
+  <li>상황에 맞는 프로세스 간 통신 방법을 고를 수 있음</li>
+</ul>
+
+<h2>TL;DR</h2>
+<ul>
+  <li>프로세스는 코드, 전역 변수(데이터와 BSS), 힙, 스택과 지금 실행하는 위치를 가짐</li>
+  <li>커널은 프로세스마다 기록(PCB)을 두고, 그 기록을 큐에 옮겨 달며 CPU를 나눠 줌</li>
+  <li>CPU를 넘길 때는 레지스터 값을 PCB에 저장하고 다음 프로세스의 값을 복원함</li>
+  <li>UNIX에서는 자신을 복제한 다음 내용을 다른 프로그램으로 바꿔 새 프로그램을 실행함</li>
+  <li>끝난 자식의 기록은 부모가 거둘 때까지 남음</li>
+  <li>프로세스끼리는 메모리를 볼 수 없어서 공유 메모리나 메시지로 데이터를 주고받음</li>
+</ul>
+
+<h2>1. 프로세스의 구조</h2>
+<div class="tint">프로그램을 설치만 해 두면 아무 일도 일어나지 않는다. 실행하면 운영체제가 그 파일을 메모리에 올리고, 어디까지 실행했는지 기록하기 시작한다.</div>
+
+<h3>(1) 프로그램과 프로세스</h3>
+<blockquote class="def">
+  <p><b>프로세스</b>(process)는 실행 중인 프로그램</p>
+</blockquote>
+
+<h4>프로그램과 프로세스의 차이<ken-note name="⚙️ 암기"><b>프로그램과 프로세스: 실행 중인가?</b> <i style="display:block; font-style:normal">아니다, 저장장치에 있는 파일이다: 프로그램</i> <i style="display:block; font-style:normal">그렇다: 프로세스</i> <i style="display:block; font-style:normal">같은 프로그램을 두 번 켜면 프로세스는 둘이다. 코드만 함께 쓸 수 있다.</i></ken-note></h4>
+<ul>
+  <li>프로그램: 저장장치에 놓인 실행 파일. 스스로는 아무 일도 하지 않음</li>
+  <li>프로세스: 메모리에 올라와 실행되는 것. 지금 실행하는 위치와 쓰는 자원이 있음<ken-note>오래된 자료에서는 프로세스를 작업(job)이나 태스크(task)라고도 부른다.</ken-note></li>
+</ul>
+
+<h4>프로그램 하나로 프로세스 여러 개를 만들 때</h4>
+<ul>
+  <li>예: 메모장을 두 번 열면 프로그램은 하나, 프로세스는 둘</li>
+  <li>코드는 둘이 같고 실행 중에 바뀌지 않아 메모리에 한 벌만 두고 함께 쓸 수 있음</li>
+  <li>입력한 글과 실행 위치는 서로 다름
+    <ul>
+      <li>그래서 한쪽 창에 쓴 글이 다른 창에 나타나지 않음</li>
+    </ul>
+  </li>
+</ul>
+
+<h3>(2) 메모리 배치</h3>
+<blockquote class="def">
+  <p><b>데이터 영역</b>(data section)은 처음 값을 적은 전역 변수를 모으는 구역</p>
+  <p><b>BSS</b>(block started by symbol)는 처음 값을 적지 않은 전역 변수를 모으는 구역</p>
+  <p><b>스택</b>(stack)은 함수를 부를 때마다 매개변수, 지역 변수, 돌아갈 주소를 쌓는 구역</p>
+  <p><b>힙</b>(heap)은 실행 중에 필요한 만큼 받아 쓰는 메모리 구역</p>
+</blockquote>
+
+<h4>구역을 나누는 이유</h4>
+<ul>
+  <li>담는 것마다 필요한 기간이 다름
+    <ul>
+      <li>전역 변수: 프로그램이 끝날 때까지 필요함</li>
+      <li>지역 변수: 함수가 끝나면 필요 없음</li>
+    </ul>
+  </li>
+  <li>한데 섞으면 언제 치워도 되는지 알기 어려움</li>
+</ul>
+<table>
+  <thead><tr><th>구역<ken-note name="⚙️ 암기"><b>네 구역: 변수를 어디에 적었나?</b> <i style="display:block; font-style:normal">함수 밖, 처음 값 있음: 데이터</i> <i style="display:block; font-style:normal">함수 밖, 처음 값 없음: BSS</i> <i style="display:block; font-style:normal">함수 안: 스택</i> <i style="display:block; font-style:normal"><code>malloc()</code>으로 받은 메모리: 힙</i> <i style="display:block; font-style:normal">변수가 아니라 명령어: 코드</i> <i style="display:block; font-style:normal">실행 중에 크기가 변하는 곳은 힙과 스택이다.</i></ken-note></th><th>담는 것</th><th>실행 중 크기</th></tr></thead>
+  <tbody>
+    <tr><td>코드(text)</td><td>CPU가 실행할 명령어</td><td>그대로</td></tr>
+    <tr><td>데이터(data)</td><td>처음 값을 적은 전역 변수</td><td>그대로</td></tr>
+    <tr><td>BSS</td><td>처음 값을 적지 않은 전역 변수. 0으로 시작함</td><td>그대로</td></tr>
+    <tr><td>힙(heap)</td><td><code>malloc()</code>으로 받은 메모리</td><td>받으면 늘고 돌려주면 줄어듦</td></tr>
+    <tr><td>스택(stack)</td><td>매개변수, 지역 변수, 돌아갈 주소</td><td>함수를 부르면 늘고 끝나면 줄어듦</td></tr>
+  </tbody>
+</table>
+<figure class="box">
+  <p class="box-title"><b>그림 1.</b> 실행 중에 바뀌는 메모리</p>
+  <div id="memory" class="stage"></div>
+  <ol id="memory-steps" class="steps">
+    <li><span><b>실행을 시작함.</b> 코드와 전역 변수가 올라오고 스택에 <code>main()</code>의 스택 프레임이 생김<ken-note name="스택 프레임">함수 호출 하나에 필요한 것을 묶은 단위다(stack frame). 활성 레코드(activation record)라고도 한다.</ken-note></span></li>
+    <li><span><b><code>malloc()</code>을 부름.</b> 힙이 높은 주소 쪽으로 자람</span></li>
+    <li><span><b><code>show()</code>를 부름.</b> 스택에 <code>show()</code>의 스택 프레임이 생김. 스택은 낮은 주소 쪽으로 자람</span></li>
+    <li><span><b><code>show()</code>가 끝남.</b> <code>show()</code>의 스택 프레임은 저절로 사라짐. 힙은 그대로 남음</span></li>
+    <li><span><b><code>free()</code>를 부름.</b> 힙에서 받은 메모리를 돌려줌. 스택에는 <code>main()</code>의 스택 프레임이 그대로 남음</span></li>
+  </ol>
+  <figcaption>힙과 스택은 가운데 빈 공간을 함께 씀. 어느 쪽이 더 많이 쓸지 미리 정하지 않아도 되고, 둘이 겹치지 않게 하는 일은 운영체제가 맡음</figcaption>
+</figure>
+
+<h4>전역 변수와 지역 변수의 차이</h4>
+<table>
+  <thead><tr><th>비교</th><th>전역 변수</th><th>지역 변수</th></tr></thead>
+  <tbody>
+    <tr><td>적는 곳</td><td>함수 밖</td><td>함수 안</td></tr>
+    <tr><td>쓸 수 있는 곳</td><td>여러 함수</td><td>그 함수 안</td></tr>
+    <tr><td>있는 동안</td><td>시작부터 끝까지</td><td>함수를 부르고 끝날 때까지</td></tr>
+    <tr><td>놓이는 구역</td><td>데이터나 BSS</td><td>스택</td></tr>
+    <tr><td>처음 값을 적지 않으면</td><td>0</td><td>정해지지 않음</td></tr>
+  </tbody>
+</table>
+
+<h4>데이터와 BSS를 나누는 이유</h4>
+<ul>
+  <li>처음 값이 있으면 그 값을 실행 파일에 적어 두어야 함. 예: <code>int score = 90;</code></li>
+  <li>처음 값이 없으면 크기만 적으면 됨. 예: <code>int visits;</code>
+    <ul>
+      <li>실행할 때 그 크기만큼 자리를 잡고 0으로 채움<ken-note>처음 값을 0으로 적은 전역 변수도 gcc는 보통 BSS에 넣는다.</ken-note></li>
+    </ul>
+  </li>
+  <li>그래서 실행 파일이 작아짐
+    <ul>
+      <li>예: 약 4 MB짜리 전역 배열을 넣으면 처음 값이 없을 때 약 16 KB, 있을 때 약 4 MB<ken-note>이 글의 실행 결과는 64비트 x86 Linux 6.18, gcc 13.3, strace 6.8, Python 3.13에서 얻었다. 주소와 프로세스 번호는 실행할 때마다 달라진다.</ken-note></li>
+    </ul>
+  </li>
+</ul>
+<details>
+<summary>size로 구역의 크기 비교하기</summary>
+<pre><code class="language-c">int table[1000000];          // zero.c: 처음 값이 없음
+int table[1000000] = {1};    // one.c: 첫 칸에만 1을 적음</code></pre>
+<pre><code class="language-bash"># 두 실행 파일의 구역 크기 비교하기
+$ size zero one
+   text    data     bss     dec     hex filename
+   1228     544 4000032 4001804  3d100c zero
+   1228 4000560       8 4001796  3d1004 one</code></pre>
+<ul>
+  <li><code>size</code>: 실행 파일에 적힌 구역의 크기를 byte로 보여 주는 명령
+    <ul>
+      <li><code>text</code>는 코드, <code>dec</code>는 세 구역의 합, <code>hex</code>는 같은 합을 16진수로 적은 값</li>
+      <li>힙과 스택은 실행해야 생기므로 나오지 않음</li>
+    </ul>
+  </li>
+  <li>두 배열 모두 메모리에서는 약 4 MB를 차지함</li>
+  <li>실행 파일은 <code>zero</code>가 약 16 KB, <code>one</code>이 약 4 MB
+    <ul>
+      <li><code>one</code>은 나머지 칸의 0까지 모두 파일에 적기 때문</li>
+    </ul>
+  </li>
+</ul>
+</details>
+
+<h4>스택과 힙을 치우는 방법의 차이</h4>
+<ul>
+  <li>스택: 함수가 끝나면 그 함수의 스택 프레임이 저절로 사라짐
+    <ul>
+      <li>나중에 부른 함수가 먼저 끝나므로 위에 쌓은 것부터 치우면 됨</li>
+    </ul>
+  </li>
+  <li>힙: 함수가 끝나도 남고 <code>free()</code>를 불러야 돌려줌<ken-note>돌려준 메모리는 다음 <code>malloc()</code>이 다시 쓸 수 있다. 운영체제에 바로 반납되지 않고 프로세스가 가지고 있을 때도 많다.</ken-note>
+    <ul>
+      <li>그래서 함수가 끝난 뒤에도 써야 하는 데이터를 힙에 둠</li>
+    </ul>
+  </li>
+  <li>프로세스가 끝나면 운영체제가 스택과 힙을 모두 회수함</li>
+</ul>
+
+<h4>메모리 누수</h4>
+<ul>
+  <li><b>메모리 누수</b>(memory leak): 다 쓴 힙 메모리를 돌려주지 않아 계속 쌓이는 문제</li>
+  <li><code>malloc()</code>은 힙에 자리를 잡고 그 주소를 돌려줌
+    <ul>
+      <li>주소를 담은 변수는 스택에, 받은 메모리는 힙에 있음</li>
+      <li>함수가 끝나 변수가 사라지면 힙의 주소를 잃어버려 <code>free()</code>도 할 수 없음</li>
+    </ul>
+  </li>
+  <li>금방 끝나는 프로그램보다 오래 켜 두는 서버에서 큰 문제가 됨</li>
+  <li>막는 방법
+    <ul>
+      <li>다 쓴 뒤 <code>free()</code>를 부름</li>
+      <li>함수가 끝난 뒤에도 쓸 메모리는 주소를 <code>return</code>으로 넘기고, 받은 쪽이 <code>free()</code>를 부름</li>
+    </ul>
+  </li>
+  <li>Java와 Python은 아무도 가리키지 않는 메모리를 자동으로 치움<ken-note name="가비지 컬렉션">더 쓰지 않는 메모리를 실행 환경이 찾아 치우는 기능이다(garbage collection). 다 쓴 데이터를 목록에 계속 담아 두면 치우지 못해 비슷한 문제가 생긴다.</ken-note></li>
+</ul>
+<details>
+<summary>코드로 메모리 누수 확인하기</summary>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+
+void work(int give_back) {
+    char *buf = malloc(1000);            // buf는 스택에, 1,000 byte는 힙에 있음
+    memset(buf, 1, 1000);
+    if (give_back) free(buf);
+}                                        // buf가 사라져 힙의 주소를 잃어버림
+
+int main(int argc, char *argv[]) {
+    for (int i = 0; i &lt; 50000; i++) work(argc &gt; 1);   // 실행할 때 인자를 주면 돌려줌
+    char line[128];
+    FILE *status = fopen("/proc/self/status", "r");
+    while (fgets(line, sizeof line, status))
+        if (strncmp(line, "VmRSS", 5) == 0) printf("%s", line);
+    fclose(status);
+    return 0;
+}</code></pre>
+<pre><code class="language-bash"># 받은 메모리를 돌려주지 않고 실행하기
+$ ./leak
+VmRSS:	   50708 kB
+
+# 받은 메모리를 매번 돌려주며 실행하기
+$ ./leak free
+VmRSS:	    1480 kB</code></pre>
+<ul>
+  <li><code>VmRSS</code>: 프로세스가 지금 쓰고 있는 실제 메모리의 크기
+    <ul>
+      <li>하는 일은 같은데 한쪽은 약 50 MB, 다른 쪽은 약 1.5 MB를 씀</li>
+    </ul>
+  </li>
+</ul>
+</details>
+
+
+<h4>구역이 놓이는 순서</h4>
+<ul>
+  <li>낮은 주소부터 코드, 데이터, BSS, 힙, 스택</li>
+</ul>
+<details>
+<summary>주소로 구역 확인하기</summary>
+<ul>
+  <li>구역마다 하나씩 주소를 출력하는 프로그램</li>
+</ul>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+
+int score = 90;                          // 처음 값이 있는 전역 변수
+int visits;                              // 처음 값이 없는 전역 변수
+
+void show(int depth) {
+    int local = depth;                   // 지역 변수
+    printf("스택 %d  %p\n", depth, (void *)&amp;local);
+    if (depth &lt; 3) show(depth + 1);
+}
+
+int main(void) {
+    int *list = malloc(400);             // 실행 중에 받은 메모리
+    printf("코드    %p\n", (void *)main);
+    printf("데이터  %p\n", (void *)&amp;score);
+    printf("BSS     %p\n", (void *)&amp;visits);
+    printf("힙      %p\n", (void *)list);
+    show(1);
+    free(list);                          // 받은 메모리 돌려주기
+    return 0;
+}</code></pre>
+<pre><code class="language-text">코드    0x557d69a5f214
+데이터  0x557d69a62010
+BSS     0x557d69a62018
+힙      0x557d6c3b12a0
+스택 1  0x7ffd27241474
+스택 2  0x7ffd27241444
+스택 3  0x7ffd27241414</code></pre>
+<ul>
+  <li>코드, 데이터, BSS, 힙, 스택 순서로 주소가 커짐</li>
+  <li><code>show()</code>를 겹쳐 부를수록 스택 주소가 작아짐
+    <ul>
+      <li>한 번 부를 때마다 0x30, 곧 48 byte씩 내려감</li>
+    </ul>
+  </li>
+  <li>같은 이름의 <code>local</code>이 호출마다 따로 있음</li>
+</ul>
+</details>
+
+<h3>(3) 프로세스 상태</h3>
+<blockquote class="def">
+  <p><b>준비</b>(ready)는 CPU만 받으면 바로 실행할 수 있는 상태</p>
+  <p><b>대기</b>(waiting)는 입출력 완료 같은 사건이 일어나기를 기다리는 상태</p>
+</blockquote>
+
+<h4>상태를 나누는 이유<ken-note name="⚙️ 암기"><b>프로세스 상태: 지금 CPU를 주면 바로 일할 수 있나?</b> <i style="display:block; font-style:normal">그렇다: 준비</i> <i style="display:block; font-style:normal">아니다, 기다리는 일이 있다: 대기</i> <i style="display:block; font-style:normal">기다리던 일이 끝나도 바로 실행되지 않고 준비로 먼저 간다.</i> <i style="display:block; font-style:normal">다섯 상태: 생성, 준비, 실행, 대기, 종료</i></ken-note></h4>
+<ul>
+  <li>코어 하나는 한 순간에 프로세스 하나만 실행하므로 나머지는 기다려야 함</li>
+  <li>기다리는 까닭이 서로 다름
+    <ul>
+      <li>준비: CPU를 주면 바로 실행함</li>
+      <li>대기: CPU를 줘도 할 일이 없음. 디스크에서 올 데이터가 아직 없기 때문</li>
+    </ul>
+  </li>
+  <li>둘을 구분해야 CPU를 준비 상태인 프로세스에만 줄 수 있음</li>
+</ul>
+<figure class="box">
+  <p class="box-title"><b>그림 2.</b> 프로세스 상태의 변화</p>
+  <div class="stage"><svg id="states" class="net" viewBox="0 0 360 236" role="img" aria-label="생성에서 준비, 준비와 실행 사이, 실행에서 대기, 대기에서 준비, 실행에서 종료로 가는 화살표 그림">
+    <g><path d="M52 52 Q54 72 52 92 M45 82 L52 93 L59 82"/><circle cx="29" cy="72" r="11"/><text x="29" y="77">1</text></g>
+    <g><path d="M96 105 Q180 98 264 104 M253 97 L265 104 L253 111"/><circle cx="146" cy="101" r="11"/><text x="146" y="106">2</text></g>
+    <g><path d="M264 126 Q180 132 96 126 M107 119 L95 126 L107 133"/><circle cx="214" cy="129" r="11"/><text x="214" y="134">3</text></g>
+    <g><path d="M308 137 Q296 178 226 204 M235 194 L225 204 L239 207"/><circle cx="286" cy="173" r="11"/><text x="286" y="178">4</text></g>
+    <g><path d="M136 204 Q66 180 53 139 M48 151 L52 138 L62 147"/><circle cx="75" cy="174" r="11"/><text x="75" y="179">5</text></g>
+    <g><path d="M308 93 Q306 72 308 53 M301 64 L308 52 L315 64"/><circle cx="331" cy="73" r="11"/><text x="331" y="78">6</text></g>
+    <rect class="end" x="10" y="10" width="84" height="40" rx="7"/><rect class="end" x="266" y="10" width="84" height="40" rx="7"/>
+    <rect class="user" x="10" y="95" width="84" height="40" rx="7"/><rect class="user" x="266" y="95" width="84" height="40" rx="7"/><rect class="user" x="138" y="186" width="84" height="40" rx="7"/>
+    <text class="end" x="52" y="36">생성</text><text class="end" x="308" y="36">종료</text><text x="52" y="121">준비</text><text x="308" y="121">실행</text><text x="180" y="212">대기</text>
+  </svg></div>
+  <ol id="states-steps" class="steps">
+    <li><span><b>생성 → 준비.</b> 만들기가 끝나 준비 큐에 들어감</span></li>
+    <li><span><b>준비 → 실행.</b> 스케줄러가 골라 CPU를 줌. 이 일을 디스패치(dispatch)라고 부름</span></li>
+    <li><span><b>실행 → 준비.</b> 정해진 시간을 다 썼거나 인터럽트에 밀려남</span></li>
+    <li><span><b>실행 → 대기.</b> 입출력을 요청하거나 다른 사건을 기다리기 시작함</span></li>
+    <li><span><b>대기 → 준비.</b> 기다리던 일이 끝나 준비 큐로 돌아감</span></li>
+    <li><span><b>실행 → 종료.</b> 할 일을 마침</span></li>
+  </ol>
+</figure>
+
+<div class="callout"><strong>대기에서 실행으로, 준비에서 대기로는 바로 갈 수 없다</strong>기다리던 데이터가 와도 CPU는 이미 다른 프로세스가 쓰고 있을 수 있다. 그래서 대기하던 프로세스는 먼저 준비 상태로 가서 차례를 기다린다. 준비 상태에서는 대기로도 바로 가지 못한다. 디스크를 읽어 달라는 요청도 명령어라서 실행 중일 때만 할 수 있기 때문이다.</div>
+
+<details>
+<summary>Linux의 ps에서 보이는 상태</summary>
+<table>
+  <thead><tr><th>글자</th><th>뜻</th></tr></thead>
+  <tbody>
+    <tr><td>R</td><td>실행 중이거나 준비 상태. Linux는 둘을 같은 글자로 보여 줌</td></tr>
+    <tr><td>S</td><td>대기. 신호를 받으면 깨어남</td></tr>
+    <tr><td>D</td><td>대기. 신호로도 깨울 수 없음. 주로 디스크를 기다릴 때</td></tr>
+    <tr><td>T</td><td>멈춤</td></tr>
+    <tr><td>Z</td><td>끝났지만 부모가 아직 <code>wait()</code>를 부르지 않음</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li>Docker 컨테이너로 보기
+    <ul>
+      <li>컨테이너 안의 프로그램도 Linux의 프로세스라서 같은 글자가 보임</li>
+      <li><code>docker ps</code>: 컨테이너가 켜져 있는지 보여 줌</li>
+      <li><code>docker top</code>: 컨테이너 안의 프로세스를 <code>ps</code>처럼 보여 줌. <code>-o</code> 뒤에 보고 싶은 항목을 적음</li>
+    </ul>
+  </li>
+</ul>
+<pre><code class="language-bash"># 켜진 컨테이너의 이름과 상태 보기
+$ docker ps --format 'table {{.Names}}\t{{.Status}}'
+NAMES     STATUS
+hold      Up 21 seconds
+busy      Up 21 seconds
+web       Up 21 seconds
+
+# web 안의 프로세스 보기
+$ docker top web -o pid,stat,comm
+PID       STAT      COMMAND
+14441     Ss        nginx
+14475     S         nginx
+
+# busy 안의 프로세스 보기
+$ docker top busy -o pid,stat,comm
+PID       STAT      COMMAND
+14515     Rs        sh
+
+# hold 안의 프로세스 보기
+$ docker top hold -o pid,stat,comm
+PID       STAT      COMMAND
+14573     Ts        sleep</code></pre>
+<ul>
+  <li><code>docker ps</code>에서는 셋 다 켜져 있다는 뜻의 Up이지만 프로세스의 상태는 서로 다름<ken-note>Docker 29.10에서 실행했다. 빈칸을 줄였고, web의 나머지 nginx 프로세스 세 줄은 뺐다.</ken-note>
+    <ul>
+      <li><code>web</code>: 웹 서버가 접속을 기다림. S</li>
+      <li><code>busy</code>: 반복문을 쉬지 않고 실행함. R</li>
+      <li><code>hold</code>: 멈추라는 신호(SIGSTOP)를 받음. T</li>
+    </ul>
+  </li>
+  <li>뒤에 붙은 소문자 <code>s</code>는 세션을 시작한 프로세스라는 표시</li>
+</ul>
+</details>
+
+<h4>두 프로세스를 함께 실행한 시간</h4>
+<ul>
+  <li>코어는 하나, 한 번에 쓸 수 있는 시간은 3ms</li>
+  <li>지도 앱: 2ms 계산하고, 디스크를 4ms 기다리고, 2ms 더 계산함</li>
+  <li>압축: 쉬지 않고 8ms 계산함</li>
+</ul>
+<figure class="box">
+  <p class="box-title"><b>그림 3.</b> 두 프로세스의 상태 변화<span>전체 12ms</span></p>
+  <div class="time" id="slices">
+    <span>지도</span><div class="track"><i class="user" style="flex:2">실행</i><i class="wait" style="flex:4"><u>대기</u></i><i class="ready" style="flex:2">준비</i><i class="user" style="flex:2">실행</i><i class="none" style="flex:2">종료</i></div>
+    <span>압축</span><div class="track"><i class="ready" style="flex:2">준비</i><i class="user" style="flex:6">실행</i><i class="ready" style="flex:2">준비</i><i class="user" style="flex:2">실행</i></div>
+    <span>타이머</span><div class="marks"><b style="left:41.67%"></b><b style="left:66.67%"></b></div>
+    <span>디스크</span><div class="marks"><b style="left:50%"></b></div>
+    <span></span><div class="ticks"><span style="left:0">0</span><span style="left:16.67%">2</span><span style="left:41.67%">5</span><span style="left:50%">6</span><span style="left:66.67%">8</span><span style="left:83.33%">10</span><span style="left:100%">12</span></div>
+  </div>
+  <p class="say" id="slices-say" aria-live="polite"></p>
+  <figcaption>동그라미는 인터럽트가 온 때<ken-note name="인터럽트">타이머나 디스크 같은 하드웨어가 CPU에 일이 생겼다고 알리는 신호다(interrupt). 신호가 오면 실행하던 프로그램을 잠시 멈추고 커널이 처리한다.</ken-note>. 인터럽트를 처리하는 짧은 시간은 그리지 않음</figcaption>
+</figure>
+<div class="callout"><strong>쉬는 시간이 모두 디스크 때문은 아니다</strong>그림 3에서 지도 앱은 6ms 동안 실행되지 않았다. 앞의 4ms는 디스크를 기다린 시간이고, 뒤의 2ms는 CPU를 기다린 시간이다. 디스크를 빠르게 바꿔도 준비 상태에서 보내는 시간은 남을 수 있다.</div>
+
+<h3>(4) PCB</h3>
+<blockquote class="def">
+  <p><b>PCB</b>(process control block)는 프로세스 하나의 정보를 담아 커널이 관리하는 기록</p>
+</blockquote>
+
+<h4>PCB가 필요한 이유</h4>
+<ul>
+  <li>프로세스는 멈췄다가 다시 실행되기를 되풀이함
+    <ul>
+      <li>어디까지 했는지 적어 두지 않으면 이어서 실행할 수 없음</li>
+    </ul>
+  </li>
+  <li>커널 메모리에 있어서 프로세스가 직접 고칠 수 없음
+    <ul>
+      <li>고칠 수 있다면 자기 우선순위를 마음대로 올릴 수 있음</li>
+    </ul>
+  </li>
+</ul>
+<table>
+  <thead><tr><th>담는 정보<ken-note name="⚙️ 암기"><b>PCB: 멈춘 프로세스를 다시 실행하려면 무엇이 필요한가?</b> <i style="display:block; font-style:normal">1. 지금 어떤 상태지? 프로세스 상태</i> <i style="display:block; font-style:normal">2. 어디까지 실행했지? 프로그램 카운터</i> <i style="display:block; font-style:normal">3. 계산하던 값은? CPU 레지스터</i> <i style="display:block; font-style:normal">4. 다음 차례는 언제 줄까? 스케줄링 정보</i> <i style="display:block; font-style:normal">5. 메모리는 어디를 쓰지? 메모리 관리 정보</i> <i style="display:block; font-style:normal">6. 어떤 파일을 열어 뒀지? 입출력 상태 정보</i> <i style="display:block; font-style:normal">7. CPU를 얼마나 썼지? 회계 정보</i> <i style="display:block; font-style:normal">1, 2, 3번이 가장 중요하다. 문맥 교환 때 저장하고 되돌리는 값이다.</i></ken-note></th><th>쓰이는 때</th></tr></thead>
+  <tbody>
+    <tr><td>프로세스 번호와 상태</td><td>프로세스를 찾고 큐를 옮길 때</td></tr>
+    <tr><td>프로그램 카운터(PC)<ken-note>다음에 실행할 명령어의 주소를 담는 레지스터다.</ken-note></td><td>멈춘 곳부터 이어서 실행할 때</td></tr>
+    <tr><td>CPU 레지스터</td><td>계산하던 값을 되돌릴 때</td></tr>
+    <tr><td>스케줄링 정보(우선순위 등)</td><td>다음에 실행할 프로세스를 고를 때</td></tr>
+    <tr><td>메모리 관리 정보</td><td>쓸 수 있는 메모리 범위를 확인할 때</td></tr>
+    <tr><td>입출력 상태 정보(열린 파일과 장치)</td><td>파일을 읽고 쓰거나 끝나서 닫을 때</td></tr>
+    <tr><td>회계 정보(CPU를 쓴 시간)</td><td>사용량을 재거나 제한할 때</td></tr>
+  </tbody>
+</table>
+<details>
+<summary>예: 체력을 계산하다 멈춘 게임의 PCB</summary>
+<ul>
+  <li>게임에서 공격을 받아 체력 <code>hp</code>를 100에서 10만큼 줄이는 중</li>
+</ul>
+<pre><code class="language-c">hp = hp - 10;</code></pre>
+<ul>
+  <li>코드는 한 줄이지만 CPU는 보통 여러 명령어로 나눠 실행함
+    <ol>
+      <li>메모리의 <code>hp</code> 값 100을 레지스터 R1에 가져옴</li>
+      <li>R1에서 10을 뺌. R1은 90</li>
+      <li>R1의 값을 메모리의 <code>hp</code>에 넣음</li>
+    </ol>
+  </li>
+  <li>2번까지 하고 정해진 시간이 끝나 다른 프로세스로 바뀜
+    <ul>
+      <li>메모리의 <code>hp</code>는 아직 100이고, 90은 레지스터에만 있음</li>
+    </ul>
+  </li>
+</ul>
+<table>
+  <thead><tr><th>담는 정보</th><th>이때 적힌 값<ken-note>설명하려고 지어낸 값이다.</ken-note></th><th>적어 두지 않으면</th></tr></thead>
+  <tbody>
+    <tr><td>상태</td><td>준비</td><td>다시 실행해도 되는지 알 수 없음</td></tr>
+    <tr><td>프로그램 카운터</td><td>다음은 3번</td><td>3번을 건너뛰거나 1번부터 다시 할 수 있음</td></tr>
+    <tr><td>CPU 레지스터</td><td>R1 = 90</td><td>다른 프로세스가 R1에 남긴 값이 체력이 됨</td></tr>
+    <tr><td>스케줄링 정보</td><td>우선순위 5, 준비 큐에 있음</td><td>언제 차례를 줄지 정할 수 없음</td></tr>
+    <tr><td>메모리 관리 정보</td><td><code>hp</code>가 실제 메모리의 어디에 있는지 찾는 표</td><td>R1의 90을 넣을 곳을 찾지 못함</td></tr>
+    <tr><td>입출력 상태 정보</td><td><code>map.dat</code> 파일을 열어 둠</td><td>읽던 지도 파일을 이어서 읽지 못함</td></tr>
+    <tr><td>회계 정보</td><td>CPU를 3초 씀</td><td>얼마나 썼는지 몰라 제한할 수 없음</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li>다시 차례가 오면 R1에 90을 되돌리고 3번부터 실행함. <code>hp</code>는 90이 됨</li>
+  <li><code>hp</code>는 PCB가 아니라 게임의 메모리에 있음</li>
+</ul>
+</details>
+<ul>
+  <li>Linux에서는 <code>task_struct</code>라는 구조체가 PCB 역할을 함
+    <ul>
+      <li>상태, 부모(<code>parent</code>)와 자식들(<code>children</code>), 열린 파일(<code>files</code>), 메모리 관리 정보(<code>mm</code>)가 들어 있음</li>
+    </ul>
+  </li>
+  <li><b>스레드</b>(thread): 프로세스 안에서 코어를 받아 명령어를 차례로 실행하는 단위
+    <ul>
+      <li>예: 지도를 내려받는 동안에도 화면을 움직일 수 있음</li>
+      <li>스레드가 여럿이면 실행 위치와 레지스터 값을 스레드마다 기록함</li>
+    </ul>
+  </li>
+</ul>
+
+<h2>2. 프로세스 스케줄링</h2>
+<div class="tint">CPU를 놀리지 않으면서 여러 프로그램이 함께 도는 것처럼 보이게 하려면 실행할 프로세스를 자주 바꿔야 한다. 커널은 기다리는 프로세스를 큐에 넣어 두고, 바꿀 때마다 하던 일을 저장한다.</div>
+
+<h3>(1) 준비 큐와 대기 큐</h3>
+<blockquote class="def">
+  <p><b>준비 큐</b>(ready queue)는 CPU를 기다리는 프로세스의 목록</p>
+  <p><b>대기 큐</b>(wait queue)는 특정한 사건을 기다리는 프로세스의 목록<ken-note name="⚙️ 암기"><b>준비 큐와 대기 큐: 무엇을 기다리나?</b> <i style="display:block; font-style:normal">CPU: 준비 큐</i> <i style="display:block; font-style:normal">디스크 읽기나 자식의 종료 같은 사건: 그 사건의 대기 큐</i> <i style="display:block; font-style:normal">CPU를 내놓은 까닭이 시간이나 인터럽트면 준비 큐, 기다릴 일이 생겨서면 대기 큐로 간다.</i></ken-note></p>
+</blockquote>
+
+<h4>스케줄러가 하는 일</h4>
+<ul>
+  <li><b>CPU 스케줄러</b>(CPU scheduler): 준비 큐에서 다음에 실행할 프로세스를 고르는 커널의 기능</li>
+  <li><b>디스패치</b>(dispatch): 스케줄러가 고른 프로세스에 CPU를 넘기는 일</li>
+  <li>스케줄러는 아주 자주 실행되므로 고르는 데 오래 걸리면 안 됨</li>
+  <li>프로세스가 CPU를 내놓는 때
+    <ul>
+      <li>입출력을 요청하거나 자식을 기다림: 대기 큐로 감</li>
+      <li>정해진 시간을 다 쓰거나 인터럽트에 밀려남: 준비 큐로 돌아감</li>
+      <li>할 일을 마침: 큐에서 빠지고 자원을 돌려줌</li>
+    </ul>
+  </li>
+</ul>
+
+<h4>큐를 여러 개 두는 이유</h4>
+<ul>
+  <li>디스크 읽기가 끝났을 때 디스크의 대기 큐만 보면 됨</li>
+  <li>큐에 들어가는 것은 PCB
+    <ul>
+      <li>PCB끼리 포인터로 이어 놓은 목록이 큐</li>
+      <li>프로세스의 메모리는 그대로 두고 PCB를 어느 큐에 연결할지만 바꿈</li>
+    </ul>
+  </li>
+</ul>
+<figure class="box">
+  <p class="box-title"><b>그림 4.</b> 사건에 따라 PCB가 옮겨 가는 큐</p>
+  <div id="queues" class="stage"></div>
+  <ol id="queues-steps" class="steps">
+    <li><span><b>A를 실행하고 있음.</b> B와 C는 차례를 기다림</span></li>
+    <li><span><b>A가 디스크 읽기를 요청함.</b> 디스크 대기 큐로 가고 B가 CPU를 받음</span></li>
+    <li><span><b>B가 정해진 시간을 다 씀.</b> 준비 큐의 맨 뒤로 가고 C가 CPU를 받음<ken-note name="타임 슬라이스">프로세스가 한 번에 쓸 수 있게 정해 둔 CPU 시간이다(time slice).</ken-note></span></li>
+    <li><span><b>C가 자식 D를 만들고 끝나기를 기다림.</b> D는 준비 큐에 들어가고 B가 CPU를 받음</span></li>
+    <li><span><b>디스크 읽기가 끝남.</b> A가 준비 큐의 맨 뒤로 돌아옴</span></li>
+  </ol>
+  <figcaption>준비 큐는 왼쪽이 맨 앞. 여기서는 먼저 온 프로세스부터 고름</figcaption>
+</figure>
+
+<h4>CPU를 많이 쓰는 프로세스와 입출력이 많은 프로세스</h4>
+<ul>
+  <li><b>입출력 위주</b>(I/O-bound): 잠깐 계산하고 오래 기다림. 예: 채팅 앱</li>
+  <li><b>CPU 위주</b>(CPU-bound): 거의 쉬지 않고 계산함. 예: 영상 변환기</li>
+  <li>둘을 섞어 실행해야 CPU와 장치가 모두 쉬지 않음
+    <ul>
+      <li>채팅 앱만 있으면 CPU가 쉬고, 변환기만 있으면 디스크와 네트워크가 쉼</li>
+    </ul>
+  </li>
+  <li>메모리에 올라와 있는 프로세스의 수를 <b>멀티프로그래밍 정도</b>(degree of multiprogramming)라고 부름</li>
+  <li>메모리가 모자라면 프로세스를 통째로 저장장치에 내려놓기도 함<ken-note name="스와핑">프로세스를 저장장치로 내렸다가 나중에 다시 메모리로 올려 이어서 실행하는 일이다(swapping).</ken-note></li>
+</ul>
+
+<h3>(2) 문맥 교환</h3>
+<blockquote class="def">
+  <p><b>문맥</b>(context)은 프로세스를 이어서 실행하는 데 필요한 정보</p>
+  <p><b>상태 저장</b>(state save)은 코어의 현재 값을 PCB에 적는 일</p>
+  <p><b>상태 복원</b>(state restore)은 PCB에 적어 둔 값을 코어에 올리는 일</p>
+  <p><b>문맥 교환</b>(context switch)은 실행하던 프로세스의 문맥을 저장하고 다른 프로세스의 문맥을 복원하는 일</p>
+</blockquote>
+
+<h4>저장해야 하는 이유<ken-note name="⚙️ 암기"><b>문맥 교환: 저장이 먼저, 되돌리기가 나중</b> <i style="display:block; font-style:normal">1. 상태 저장(state save): 지금 프로세스의 값을 PCB에 적음</i> <i style="display:block; font-style:normal">2. 상태 복원(state restore): 다음 프로세스의 값을 PCB에서 되돌림</i> <i style="display:block; font-style:normal">레지스터가 한 벌뿐이라 순서를 바꾸면 앞의 값이 지워진다.</i> <i style="display:block; font-style:normal">커널에 들어갔다가 같은 프로세스로 돌아오면 문맥 교환이 아니다.</i></ken-note></h4>
+<ul>
+  <li>코어 하나에는 지금 쓰는 레지스터가 한 벌뿐임<ken-note>레지스터를 여러 벌 갖춘 CPU도 있다. 이런 CPU는 어느 벌을 쓸지만 바꾸면 되어서 문맥 교환이 빠르다.</ken-note>
+    <ul>
+      <li>다음 프로세스의 값을 올리면 앞의 값은 지워짐</li>
+      <li>그래서 먼저 PCB에 적어 둠</li>
+    </ul>
+  </li>
+</ul>
+<figure class="box">
+  <p class="box-title"><b>그림 5.</b> 프로세스 P에서 Q로 바꾸는 과정</p>
+  <div class="stage stack">
+    <div class="cell" id="ctx-who"></div>
+    <div class="trio regs" id="ctx"></div>
+  </div>
+  <ol id="ctx-steps" class="steps">
+    <li><span><b>P를 실행함.</b> 레지스터에 P의 값이 있음. P의 PCB에는 지난번에 멈췄을 때의 값이 남아 있음</span></li>
+    <li><span><b>P의 상태 저장.</b> 커널이 레지스터 값을 P의 PCB에 적음</span></li>
+    <li><span><b>Q의 상태 복원.</b> 커널이 Q의 PCB에 있던 값을 레지스터에 올림</span></li>
+    <li><span><b>Q를 실행함.</b> Q는 멈췄던 2200번지부터 이어 감</span></li>
+  </ol>
+  <figcaption>R0는 계산 중인 값을 담는 레지스터. 상태 저장과 상태 복원을 하는 동안에는 P도 Q도 실행되지 않음<ken-note>여기서 상태는 레지스터에 든 값을 뜻한다. 준비, 실행, 대기를 나누는 프로세스 상태와는 다른 말이다.</ken-note></figcaption>
+</figure>
+
+<h4>문맥 교환의 트레이드오프<ken-note>하나를 얻으려면 다른 하나를 내줘야 하는 관계다(trade-off).</ken-note></h4>
+<ul>
+  <li>자주 바꾸면 다른 프로세스가 덜 기다리지만, 바꾸는 데 쓰는 시간이 늘어남
+    <ul>
+      <li>한 번에 보통 몇 µs가 걸림. 1µs(마이크로초)는 100만분의 1초</li>
+      <li>예: 바꾸는 데 5µs가 들 때 95µs마다 바꾸면 전체 시간의 5%를 씀</li>
+      <li>995µs마다 바꾸면 0.5%로 줄지만, 다른 프로세스가 더 오래 기다림</li>
+    </ul>
+  </li>
+  <li>바꾼 뒤 잠시 느려지기도 함
+    <ul>
+      <li>캐시에 앞 프로세스의 데이터가 남아 있어 메모리에서 다시 읽는 일이 잦기 때문</li>
+    </ul>
+  </li>
+  <li>한 번 바꾸는 데 걸리는 시간을 정하는 것
+    <ul>
+      <li>하드웨어: 메모리의 속도, 저장할 레지스터의 수, 한꺼번에 저장하는 명령이 있는지</li>
+      <li>운영체제: 바꿀 때 함께 처리할 일의 양. 메모리 관리 방식이 복잡할수록 많아짐</li>
+    </ul>
+  </li>
+</ul>
+<div class="callout"><strong>커널에 들어간다고 모두 문맥 교환은 아니다</strong>시스템 콜이나 인터럽트를 처리한 뒤 같은 프로세스로 돌아오면 CPU에서 실행되는 프로세스는 바뀌지 않았다. 다른 프로세스로 넘어갈 때만 문맥 교환이다.</div>
+
+<h2>3. 프로세스의 생성과 종료</h2>
+<div class="tint">프로세스는 다른 프로세스가 만든다. UNIX와 Linux는 만드는 일을 복제와 교체 두 단계로 나누고, 끝난 프로세스의 결과는 만든 쪽이 받아 가게 한다.</div>
+
+<h3>(1) 부모와 자식</h3>
+<blockquote class="def">
+  <p><b>PID</b>(process identifier)는 프로세스마다 붙는 고유한 번호</p>
+</blockquote>
+<ul>
+  <li>만든 쪽을 부모 프로세스, 만들어진 쪽을 자식 프로세스라고 부름</li>
+  <li>자식도 자식을 만들 수 있어 전체가 나무 모양으로 이어짐
+    <ul>
+      <li>Linux에서는 부팅할 때 1번 프로세스가 만들어지고, 보통 <code>systemd</code>가 그 자리를 맡음</li>
+      <li>사용자 프로세스의 부모를 거슬러 올라가면 1번에 닿음</li>
+      <li><code>pstree -p</code>로 나무 모양을, <code>ps -el</code>로 프로세스마다 부모의 번호(PPID)를 볼 수 있음</li>
+    </ul>
+  </li>
+  <li>부모가 자식을 만들 때 정하는 것
+    <ul>
+      <li>실행: 자식과 함께 실행할지, 끝날 때까지 기다릴지</li>
+      <li>내용: 부모와 같은 프로그램으로 시작할지, 새 프로그램으로 시작할지</li>
+      <li>자원: 운영체제에서 새로 받을지, 부모의 자원을 나눠 쓸지. 부모의 자원 안에서만 쓰게 하면 자식을 끝없이 만들어 자원을 다 쓰는 일을 막을 수 있음</li>
+    </ul>
+  </li>
+</ul>
+
+<h3>(2) fork()로 복제하기</h3>
+<blockquote class="def">
+  <p><b><code>fork()</code></b>는 부른 프로세스를 복제해 자식 프로세스를 만드는 시스템 콜</p>
+</blockquote>
+
+<h4>한 번 부르고 두 번 돌아오는 이유</h4>
+<ul>
+  <li>자식은 부모의 메모리와 실행 위치까지 그대로 물려받음
+    <ul>
+      <li>그래서 둘 다 <code>fork()</code> 다음 줄부터 실행함</li>
+    </ul>
+  </li>
+  <li>돌려받은 값으로 자신이 누구인지 앎<ken-note name="⚙️ 암기"><b>fork: 부모는 자식의 PID, 자식은 0</b> <i style="display:block; font-style:normal">부모는 자식이 여럿일 수 있어 번호로 구분해야 한다.</i> <i style="display:block; font-style:normal">자식은 부모가 하나뿐이고 <code>getppid()</code>로 물어볼 수 있어 0이면 된다.</i> <i style="display:block; font-style:normal">메모리는 따로라서 자식이 변수를 고쳐도 부모의 값은 그대로다.</i> <i style="display:block; font-style:normal">조건 없이 이어서 n번 부르면 프로세스는 모두 2의 n제곱 개다.</i></ken-note>
+    <ul>
+      <li>부모: 자식의 PID</li>
+      <li>자식: 0</li>
+      <li>실패: 자식이 생기지 않고 부모가 −1을 받음</li>
+    </ul>
+  </li>
+</ul>
+<figure class="box">
+  <p class="box-title"><b>그림 6.</b> fork() 전후의 두 프로세스</p>
+  <div class="stack">
+    <div class="cell user half">부모<small>coins = 10</small></div>
+    <p class="edge">fork()</p>
+    <div class="row"><div class="cell user">부모<small>r = 20837</small><small>coins = 10</small></div><div class="cell user">자식<small>r = 0</small><small>coins = 10</small></div></div>
+    <p class="edge">자식이 coins에서 7을 뺌</p>
+    <div class="row"><div class="cell user">부모<small>coins = 10</small></div><div class="cell user">자식<small>coins = 3</small></div></div>
+  </div>
+  <figcaption>r은 <code>fork()</code>가 돌려준 값, coins는 부모가 <code>fork()</code>를 부르기 전에 만든 변수</figcaption>
+</figure>
+<ul>
+  <li>자식이 고친 <code>coins</code>는 자식의 메모리에만 있음
+    <ul>
+      <li>그래서 부모의 <code>coins</code>는 10 그대로임</li>
+      <li><code>&amp;coins</code>를 출력하면 둘의 주소가 같음. 프로세스마다 따로 해석하는 가상 주소라서 주소가 같아도 실제 메모리는 다름</li>
+    </ul>
+  </li>
+  <li>열어 둔 파일은 자식도 이어서 쓸 수 있음. <a href="#pipe">파이프</a>가 이 성질을 이용함</li>
+  <li>메모리를 정말 한꺼번에 복사하지는 않음<ken-note name="쓰기 시 복사">처음에는 같은 메모리를 함께 보다가 한쪽이 값을 고치려는 순간 그 부분만 복사하는 방법이다(copy-on-write). 요즘 운영체제가 많이 쓴다.</ken-note></li>
+</ul>
+
+<details>
+<summary>코드로 부모와 자식의 값 확인하기</summary>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+#include &lt;sys/wait.h&gt;
+#include &lt;unistd.h&gt;
+
+int main(void) {
+    int coins = 10;
+    pid_t r = fork();                    // 여기서 둘이 됨
+    if (r &lt; 0) return 1;                 // 만들지 못함
+    if (r == 0) {                        // 자식이 실행하는 곳
+        coins -= 7;
+        printf("자식: r = %d, coins = %d\n", r, coins);
+        return 0;
+    }
+    wait(NULL);                          // 부모가 실행하는 곳
+    printf("부모: r = %d, coins = %d\n", r, coins);
+    return 0;
+}</code></pre>
+<pre><code class="language-text">자식: r = 0, coins = 3
+부모: r = 20837, coins = 10</code></pre>
+</details>
+
+<h4>fork()가 여러 번 나올 때 세는 방법</h4>
+<ul>
+  <li>줄마다 지금 있는 프로세스 가운데 몇 개가 그 줄의 <code>fork()</code>를 부르는지 셈
+    <ul>
+      <li>부른 수만큼 프로세스가 늘어남</li>
+    </ul>
+  </li>
+</ul>
+<details>
+<summary>예: 코드 한 줄씩 프로세스 세어 보기</summary>
+<pre><code class="language-c">fork();                // 1번
+if (fork() &gt; 0)        // 2번
+    fork();            // 3번</code></pre>
+<table>
+  <thead><tr><th>줄</th><th>부르는 프로세스</th><th>실행한 뒤 전체</th></tr></thead>
+  <tbody>
+    <tr><td>1번</td><td>처음 1개</td><td>2개</td></tr>
+    <tr><td>2번</td><td>2개 모두</td><td>4개</td></tr>
+    <tr><td>3번</td><td>2번에서 0보다 큰 값을 받은 부모 2개</td><td>6개</td></tr>
+  </tbody>
+</table>
+</details>
+
+<h3 id="exec">(3) exec()와 wait()</h3>
+<blockquote class="def">
+  <p><b><code>exec()</code></b>는 지금 프로세스의 메모리를 새 프로그램으로 바꾸고 처음부터 실행하는 시스템 콜</p>
+  <p><b><code>wait()</code></b>는 자식이 끝나기를 기다렸다가 종료 상태를 받는 시스템 콜</p>
+</blockquote>
+
+<h4>exec()를 부른 뒤<ken-note name="⚙️ 암기"><b>exec와 wait: 늘리고, 바꾸고, 종료 상태를 받는다</b> <i style="display:block; font-style:normal"><code>fork()</code>: 프로세스를 하나 늘림</i> <i style="display:block; font-style:normal"><code>exec()</code>: 내용만 바꿈. 번호는 그대로. 다음 줄은 실패했을 때만 실행됨</i> <i style="display:block; font-style:normal"><code>wait()</code>: 끝난 자식의 종료 상태를 받음</i></ken-note></h4>
+<ul>
+  <li>새 프로세스가 생기지 않으므로 PID는 그대로임</li>
+  <li>성공하면 돌아오지 않음
+    <ul>
+      <li><code>exec()</code>를 부른 코드 자체가 새 프로그램으로 바뀌었기 때문</li>
+      <li>다음 줄이 실행됐다면 <code>exec()</code>가 실패했다는 뜻</li>
+    </ul>
+  </li>
+  <li>실제 함수 이름은 <code>execvp()</code>, <code>execlp()</code>처럼 여러 가지임<ken-note>v는 인자를 배열로, l은 하나씩 늘어놓아 넘긴다는 뜻이다. p가 붙으면 PATH에 적힌 폴더에서 프로그램을 찾는다.</ken-note></li>
+</ul>
+<figure class="box">
+  <p class="box-title"><b>그림 7.</b> 셸이 date를 실행하는 과정</p>
+  <div class="time">
+    <span>셸</span><div class="track"><i class="user" style="flex:3">실행</i><i class="wait" style="flex:8"><u>wait()로 기다림</u></i><i class="user" style="flex:3">실행</i></div>
+    <span>자식</span><div class="track"><i class="none" style="flex:3"></i><i class="ready" style="flex:3">복사본</i><i class="user" style="flex:5">date</i><i class="none" style="flex:3"></i></div>
+    <span></span><div class="ticks"><span style="left:21.43%">fork</span><span style="left:42.86%">exec</span><span style="left:78.57%">exit</span></div>
+  </div>
+  <figcaption><code>date</code>는 지금 날짜와 시각을 출력하는 명령어. 왼쪽에서 오른쪽으로 시간이 흐름. 자식은 셸의 복사본으로 만들어져 <code>date</code>로 바뀜. 셸은 기다리는 동안 대기 상태라 CPU를 쓰지 않음</figcaption>
+</figure>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+#include &lt;sys/wait.h&gt;
+#include &lt;unistd.h&gt;
+
+int main(void) {
+    // 1. 셸이 자식을 만듦
+    pid_t child = fork();
+    if (child == 0) {
+        // 2. 자식이 date로 바뀜
+        execlp("date", "date", NULL);
+        // exec()가 실패했을 때만 실행됨
+        _exit(127);
+    }
+    // 3. 셸은 자식이 끝나기를 기다림
+    wait(NULL);
+    printf("셸: 자식이 끝나서 다시 실행\n");
+    return 0;
+}</code></pre>
+<pre><code class="language-text">Fri Dec 25 16:17:24 UTC 2026
+셸: 자식이 끝나서 다시 실행</code></pre>
+<ul>
+  <li>그림 7에서 셸이 하는 일을 짧게 적은 코드
+    <ul>
+      <li>자식은 <code>date</code>로 바뀌었으므로 <code>wait()</code> 줄로 내려오지 않음</li>
+      <li>그래서 <code>wait()</code>와 <code>printf()</code>는 셸만 실행함</li>
+    </ul>
+  </li>
+</ul>
+
+<details>
+<summary>strace로 셸이 부른 시스템 콜 보기</summary>
+<ul>
+  <li><code>strace</code>: 프로그램이 부른 시스템 콜을 보여 주는 Linux 도구</li>
+  <li>셸에 연도만 출력하는 <code>date +%Y</code>를 시키고, 프로세스를 다루는 시스템 콜만 골라 봄</li>
+</ul>
+<pre><code class="language-bash">strace -f -qq -e signal=none -e trace=clone,execve,wait4,exit_group bash -c 'date +%Y; echo end'</code></pre>
+<pre><code class="language-text">execve("/usr/bin/bash", ["bash", "-c", ...], ...) = 0
+clone(...) = 20906
+[pid 20905] wait4(-1,  &lt;unfinished ...&gt;
+[pid 20906] execve("/usr/bin/date", ["date", "+%Y"], ...) = 0
+2026
+[pid 20906] exit_group(0)               = ?
+&lt;... wait4 resumed&gt;[{WIFEXITED(s) &amp;&amp; WEXITSTATUS(s) == 0}], 0, NULL) = 20906
+end</code></pre>
+<ul>
+  <li>명령의 뜻
+    <ul>
+      <li><code>-f</code>: 자식이 부른 시스템 콜도 함께 보여 줌</li>
+      <li><code>-e trace=...</code>: 적어 둔 시스템 콜만 골라 보여 줌</li>
+      <li><code>-qq -e signal=none</code>: 시스템 콜이 아닌 안내 문구를 뺌</li>
+    </ul>
+  </li>
+  <li>출력에 나온 순서<ken-note>긴 인자는 <code>...</code>로 줄였고, <code>end</code>를 전후해 셸이 부른 마지막 시스템 콜 두 줄은 뺐다.</ken-note>
+    <ul>
+      <li><code>clone</code>: 셸 20905번이 자식 20906번을 만듦. Linux에서는 C 라이브러리의 <code>fork()</code>가 이 시스템 콜을 부름</li>
+      <li><code>wait4</code>: 셸이 자식을 기다리기 시작함</li>
+      <li><code>execve</code>: 자식이 번호는 그대로인 채 <code>date</code>로 바뀜</li>
+      <li><code>exit_group</code>: 자식이 끝나고, 멈춰 있던 셸의 <code>wait4</code>가 자식의 번호를 돌려받음</li>
+    </ul>
+  </li>
+</ul>
+</details>
+
+<details>
+<summary>exec()와 docker exec의 차이</summary>
+<ul>
+  <li>이름은 같지만 하는 일이 다름
+    <ul>
+      <li><code>exec()</code>: 지금 프로세스의 프로그램을 바꾸는 시스템 콜. PID는 그대로임</li>
+      <li><code>docker exec</code>: 실행 중인 컨테이너 안에 프로세스를 하나 더 만들어 명령을 실행하는 Docker 명령어</li>
+    </ul>
+  </li>
+  <li>예: DB 컨테이너 <code>my-db</code>에서 접속 프로그램 <code>mysql</code> 실행하기</li>
+</ul>
+<pre><code class="language-bash"># 접속하기 전의 프로세스 보기
+$ docker top my-db -o pid,comm
+PID       COMMAND
+7840      mysqld
+
+# 컨테이너 안에서 mysql 실행하기
+$ docker exec -it my-db mysql -u root -p
+
+# 다른 터미널에서 다시 보기
+$ docker top my-db -o pid,comm
+PID       COMMAND
+7840      mysqld
+8237      mysql</code></pre>
+<ul>
+  <li>DB 서버 <code>mysqld</code>는 번호까지 그대로이고, <code>mysql</code> 프로세스가 하나 늘어남<ken-note>Docker 29.10과 MySQL 8.4에서 실행했다. 빈칸을 줄였고, 비밀번호를 묻는 줄과 접속한 뒤의 화면은 뺐다.</ken-note></li>
+  <li><code>docker exec</code>가 하는 일
+    <ol>
+      <li>컨테이너 안에 새 프로세스를 만듦. <code>fork()</code>와 같은 역할</li>
+      <li>그 프로세스가 <code>exec()</code>를 불러 <code>mysql</code>로 바뀜</li>
+    </ol>
+  </li>
+  <li>셸이 명령을 실행하는 순서와 같음</li>
+  <li>DB 서버가 직접 <code>exec()</code>를 불렀다면 DB 서버는 없어지고 같은 번호로 <code>mysql</code>이 실행됨</li>
+</ul>
+</details>
+
+<h4>복제와 교체를 나눈 이유</h4>
+<ul>
+  <li><code>fork()</code>와 <code>exec()</code> 사이에 자식의 환경을 바꿀 수 있음
+    <ul>
+      <li>예: <code>sort &lt; in.txt &gt; out.txt</code></li>
+      <li>셸의 자식이 자기 입력과 출력을 파일로 바꾼 다음 <code>sort</code>를 실행함</li>
+      <li><code>sort</code>는 평소처럼 읽고 쓰지만 결과가 파일로 감</li>
+    </ul>
+  </li>
+  <li>UNIX와 Windows의 차이
+    <ul>
+      <li>UNIX: <code>fork()</code>로 복제한 뒤 <code>exec()</code>로 바꿈</li>
+      <li>Windows: <code>CreateProcess()</code> 한 번으로 새 프로그램을 담은 프로세스를 만듦. 필요한 설정은 인자로 넘김</li>
+    </ul>
+  </li>
+</ul>
+
+<h3>(4) 종료, 좀비, 고아</h3>
+<blockquote class="def">
+  <p><b>좀비 프로세스</b>(zombie process)는 실행이 끝났지만 부모가 아직 종료 상태를 받지 않은 프로세스</p>
+  <p><b>고아 프로세스</b>(orphan process)는 부모가 먼저 끝나 남겨진 프로세스</p>
+</blockquote>
+
+<h4>끝난 뒤에 기록이 남는 이유</h4>
+<ul>
+  <li>프로세스는 끝날 때 <code>exit()</code>로 숫자 하나를 남김
+    <ul>
+      <li>종료 상태라고 부르고, 보통 0이 성공, 나머지가 실패</li>
+      <li><code>main()</code>에서 <code>return</code>한 값도 종료 상태가 됨</li>
+    </ul>
+  </li>
+  <li>부모가 바로 읽지 못할 수도 있어 커널이 맡아 둠
+    <ul>
+      <li>메모리와 열린 파일은 운영체제가 바로 회수함</li>
+      <li>PID와 종료 상태는 부모가 <code>wait()</code>를 부를 때까지 남김</li>
+      <li>이 기록을 모아 둔 표를 프로세스 테이블(process table)이라고 부름</li>
+    </ul>
+  </li>
+  <li><code>wait()</code>는 끝난 자식의 PID를 돌려주고, 종료 상태는 인자로 넘긴 변수에 적어 줌
+    <ul>
+      <li>자식이 여럿이면 돌려받은 PID로 누가 끝났는지 앎</li>
+    </ul>
+  </li>
+</ul>
+
+<h4>다른 프로세스가 끝내는 경우</h4>
+<ul>
+  <li>부모가 자식을 끝내는 이유
+    <ul>
+      <li>자식이 자원을 너무 많이 씀</li>
+      <li>맡긴 일이 필요 없어짐</li>
+      <li>부모가 끝나는데, 운영체제가 자식만 남는 것을 허락하지 않음</li>
+    </ul>
+  </li>
+  <li><b>연쇄 종료</b>(cascading termination): 부모가 끝날 때 그 아래 자식까지 모두 끝내는 방식
+    <ul>
+      <li>UNIX와 Linux는 이렇게 하지 않음. 부모가 끝나도 자식은 계속 실행됨</li>
+    </ul>
+  </li>
+  <li>아무나 남의 프로세스를 끝낼 수 없게 권한을 확인함
+    <ul>
+      <li>예: UNIX에서 신호를 보내는 <code>kill()</code>은 보통 같은 사용자의 프로세스에만 쓸 수 있음. 관리자는 모든 프로세스에 쓸 수 있음</li>
+    </ul>
+  </li>
+</ul>
+<figure class="box">
+  <p class="box-title"><b>그림 8.</b> 일반적인 경우와 좀비, 고아</p>
+  <p class="name">일반적인 경우: 부모가 기다리고 있음</p>
+  <div class="time">
+    <span>부모</span><div class="track"><i class="user" style="flex:2.5">실행</i><i class="wait" style="flex:4.5"><u>기다림</u></i><i class="user" style="flex:5">실행</i></div>
+    <span>자식</span><div class="track"><i class="user" style="flex:7">실행</i><i class="none" style="flex:5">없어짐</i></div>
+    <span></span><div class="ticks"><span style="left:20.83%">wait</span><span style="left:58.33%">exit</span></div>
+  </div>
+  <p class="name" style="margin-top:18px">좀비: 부모가 wait()를 부르기 전에 자식이 끝남</p>
+  <div class="time">
+    <span>부모</span><div class="track"><i class="user" style="flex:9">다른 일을 함</i><i class="user cut" style="flex:3">실행</i></div>
+    <span>자식</span><div class="track"><i class="user" style="flex:5">실행</i><i class="wait" style="flex:4"><u>좀비</u></i><i class="none" style="flex:3">없어짐</i></div>
+    <span></span><div class="ticks"><span style="left:41.67%">exit</span><span style="left:75%">wait</span></div>
+  </div>
+  <p class="name" style="margin-top:18px">고아: 부모가 먼저 끝남</p>
+  <div class="time">
+    <span>부모</span><div class="track"><i class="user" style="flex:5">실행</i><i class="none" style="flex:7">없어짐</i></div>
+    <span>자식</span><div class="track"><i class="user" style="flex:5">실행</i><i class="user cut" style="flex:4">고아</i><i class="none" style="flex:3">없어짐</i></div>
+    <span></span><div class="ticks"><span style="left:41.67%">부모 exit</span><span style="left:75%">자식 exit</span></div>
+  </div>
+  <figcaption>일반적인 경우에는 자식이 끝나자마자 부모가 종료 상태를 받아 좀비로 남지 않음. 고아에게는 새 부모가 정해지고, 고아가 끝나면 새 부모가 바로 <code>wait()</code>를 부름. 보통 1번 프로세스가 새 부모가 됨<ken-note>Linux에서는 다른 프로세스가 이 역할을 맡도록 정할 수도 있다.</ken-note></figcaption>
+</figure>
+
+<h4>좀비와 고아의 차이<ken-note name="⚙️ 암기"><b>좀비와 고아: 누가 먼저 끝났나?</b> <i style="display:block; font-style:normal">자식이 먼저, 부모가 <code>wait()</code>를 부르지 않음: 좀비. 부르면 없어짐</i> <i style="display:block; font-style:normal">부모가 먼저, 자식은 실행 중: 고아. 새 부모(보통 1번)가 <code>wait()</code>를 부름</i></ken-note></h4>
+<ul>
+  <li>좀비: 이미 끝났는데 기록이 남음. 부모가 <code>wait()</code>를 부르지 않아서 생김</li>
+  <li>고아: 아직 실행 중인데 부모가 없음. 부모가 먼저 끝나서 생김</li>
+</ul>
+
+<details>
+<summary>좀비를 직접 만들어 보기</summary>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;sys/wait.h&gt;
+#include &lt;unistd.h&gt;
+
+int main(void) {
+    pid_t child = fork();
+    if (child &lt; 0) return 1;
+    if (child == 0) _exit(7);            // 자식은 바로 끝남
+    sleep(1);                            // 부모는 아직 wait를 부르지 않음
+
+    char cmd[64];
+    snprintf(cmd, sizeof cmd, "ps -o pid,stat,comm -p %d", child);
+    system(cmd);                         // 자식의 상태 보기
+
+    int status;
+    waitpid(child, &amp;status, 0);          // 종료 상태를 받음
+    printf("종료 상태 %d\n", WEXITSTATUS(status));
+    return 0;
+}</code></pre>
+<pre><code class="language-text">  PID STAT COMMAND
+20844 Z    zombie
+종료 상태 7</code></pre>
+<ul>
+  <li>STAT의 Z가 좀비라는 표시</li>
+  <li><code>waitpid()</code>를 부르면 자식이 남긴 7을 받고 좀비는 없어짐</li>
+</ul>
+</details>
+
+<div class="callout"><strong>좀비는 kill로 없앨 수 없다</strong>이미 끝난 프로세스라 신호를 받아 처리할 코드가 없다. 부모가 <code>wait()</code>를 부르게 하거나, 부모를 끝내 새 부모가 부르게 해야 한다. 좀비가 계속 쌓이면 쓸 수 있는 PID가 줄어 새 프로세스를 만들지 못할 수 있다.</div>
+
+<h2>4. 프로세스 간 통신</h2>
+<div class="tint">운영체제는 한 프로세스가 다른 프로세스의 메모리를 보지 못하게 막는다. 그래서 데이터를 나누려면 운영체제가 제공하는 방법을 써야 한다.</div>
+
+<h3>(1) 공유 메모리와 메시지 전달</h3>
+<blockquote class="def">
+  <p><b>IPC</b>(interprocess communication)는 프로세스끼리 데이터를 주고받는 방법</p>
+  <p><b>공유 메모리</b>(shared memory)는 여러 프로세스가 같은 메모리 영역을 함께 읽고 쓰는 방식</p>
+  <p><b>메시지 전달</b>(message passing)은 커널이 메시지를 받아 상대에게 넘겨주는 방식</p>
+</blockquote>
+
+<h4>독립 프로세스와 협력 프로세스</h4>
+<ul>
+  <li>독립 프로세스(independent process): 다른 프로세스와 데이터를 나누지 않음</li>
+  <li>협력 프로세스(cooperating process): 다른 프로세스와 영향을 주고받음. IPC가 필요한 쪽</li>
+</ul>
+
+<h4>프로세스를 나누고 다시 잇는 이유</h4>
+<ul>
+  <li>정보 공유: 여러 프로그램이 같은 정보를 씀. 예: 복사해서 붙여 넣기</li>
+  <li>속도: 큰 일을 나눠 여러 코어에서 함께 계산함</li>
+  <li>모듈성: 기능을 나눠 만들고 고치기 쉽게 함
+    <ul>
+      <li>예: Chrome은 화면을 그리는 프로세스를 여러 개로 나눔. 한 사이트가 멈춰도 다른 사이트는 영향을 덜 받음</li>
+      <li>화면을 그리는 프로세스는 샌드박스(sandbox)에서 실행됨
+        <ul>
+          <li>샌드박스: 프로그램이 할 수 있는 일을 미리 정해 두고, 그 밖의 일은 운영체제가 거절하는 실행 환경</li>
+          <li>내 문서의 파일을 열거나 다른 서버에 직접 접속하려고 하면 거절됨. 웹 페이지에 악성 코드가 있어도 할 수 있는 일이 적음</li>
+          <li>파일 저장처럼 필요한 일은 권한이 있는 프로세스에 IPC로 요청함</li>
+        </ul>
+      </li>
+    </ul>
+  </li>
+</ul>
+<figure class="box">
+  <p class="box-title"><b>그림 9.</b> 데이터를 주고받는 두 가지 방법</p>
+  <div class="pair split">
+    <div><p class="name">공유 메모리</p><svg class="net" viewBox="0 0 340 268" role="img" aria-label="보내는 프로세스가 공유 메모리에 사진을 쓰면 받는 프로세스가 커널을 거치지 않고 바로 읽는 그림">
+      <path d="M100 66 Q102 82 100 100 M93 90 L100 101 L107 90"/><path d="M240 104 Q238 86 240 69 M233 79 L240 68 L247 79"/>
+      <text x="70" y="90">쓰기</text><text x="270" y="90">읽기</text>
+      <rect class="user" x="10" y="8" width="130" height="54" rx="7"/><rect class="user" x="200" y="8" width="130" height="54" rx="7"/>
+      <text x="75" y="31">보내는</text><text x="75" y="52">프로세스</text><text x="265" y="31">받는</text><text x="265" y="52">프로세스</text>
+      <rect class="hw" x="70" y="106" width="200" height="54" rx="7"/><text x="170" y="129">공유 메모리</text><text x="170" y="150">사진 4 MB</text>
+      <rect class="none sign" x="10" y="206" width="320" height="54" rx="7"/><text x="170" y="229">커널</text><text x="170" y="250">처음에 영역만 만들어 줌</text>
+    </svg></div>
+    <div><p class="name">메시지 전달</p><svg class="net" viewBox="0 0 340 268" role="img" aria-label="보내는 프로세스의 사진이 커널의 큐로 한 번, 받는 프로세스로 또 한 번 복사되는 그림">
+      <path d="M75 66 Q78 134 75 202 M68 191 L75 203 L82 191"/><path d="M265 206 Q262 134 265 69 M258 80 L265 68 L272 80"/>
+      <circle cx="76" cy="134" r="12"/><text x="76" y="140">1</text><text x="114" y="140">복사</text>
+      <circle cx="264" cy="134" r="12"/><text x="264" y="140">2</text><text x="226" y="140">복사</text>
+      <rect class="user" x="10" y="8" width="130" height="54" rx="7"/><rect class="user" x="200" y="8" width="130" height="54" rx="7"/>
+      <text x="75" y="31">보내는</text><text x="75" y="52">프로세스</text><text x="265" y="31">받는</text><text x="265" y="52">프로세스</text>
+      <rect class="os" x="10" y="206" width="320" height="54" rx="7"/><text x="170" y="229">커널의 큐</text><text x="170" y="250">사진 4 MB</text>
+    </svg></div>
+  </div>
+  <figcaption>4 MB 사진 한 장을 가장 단순한 방법으로 넘길 때. 메시지 전달은 커널에 들어갈 때와 나올 때 한 번씩 복사해 모두 8 MB를 옮김</figcaption>
+</figure>
+<table>
+  <thead><tr><th>비교<ken-note name="⚙️ 암기"><b>공유 메모리와 메시지 전달: 커널을 언제 거치나?</b> <i style="display:block; font-style:normal">공유 메모리: 처음 만들 때만. 빠르지만 순서를 직접 맞춰야 함</i> <i style="display:block; font-style:normal">메시지 전달: 보낼 때마다. 느리지만 커널이 하나씩 넘겨줌</i></ken-note></th><th>공유 메모리</th><th>메시지 전달</th></tr></thead>
+  <tbody>
+    <tr><td>시스템 콜</td><td>처음 만들 때만</td><td>보통 보내고 받을 때마다</td></tr>
+    <tr><td>어울리는 데이터</td><td>크고 자주 바뀌는 데이터</td><td>작은 데이터</td></tr>
+    <tr><td>동시에 쓰는 문제</td><td>프로그램이 직접 막아야 함</td><td>커널이 메시지를 하나씩 넘겨줌</td></tr>
+    <tr><td>다른 컴퓨터와 통신</td><td>어려움</td><td>넓히기 쉬움</td></tr>
+  </tbody>
+</table>
+
+<h4>POSIX 공유 메모리 만들기<ken-note name="POSIX">UNIX 계열 운영체제가 함께 따르는 API 표준이다(Portable Operating System Interface). <code>fork()</code>, <code>exec()</code>, <code>wait()</code>, <code>pipe()</code>도 여기에 정해져 있다.</ken-note></h4>
+<table>
+  <thead><tr><th>순서</th><th>함수</th><th>하는 일</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td><code>shm_open()</code></td><td>이름으로 공유 메모리를 만들거나 엶</td></tr>
+    <tr><td>2</td><td><code>ftruncate()</code></td><td>크기를 정함. 처음에는 0</td></tr>
+    <tr><td>3</td><td><code>mmap()</code></td><td>프로세스의 메모리에 붙이고 주소를 받음</td></tr>
+    <tr><td>4</td><td><code>shm_unlink()</code></td><td>다 쓴 뒤 이름을 지움</td></tr>
+  </tbody>
+</table>
+<details>
+<summary>공유 메모리에 쓰고 읽기</summary>
+<ul>
+  <li>숫자를 주면 쓰고, 주지 않으면 읽는 프로그램</li>
+</ul>
+<pre><code class="language-c">#include &lt;fcntl.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;sys/mman.h&gt;
+#include &lt;unistd.h&gt;
+
+int main(int argc, char *argv[]) {
+    int fd = shm_open("/seats", O_CREAT | O_RDWR, 0600);   // 이름으로 열기
+    if (fd &lt; 0 || ftruncate(fd, sizeof(int)) &lt; 0) return 1; // 크기 정하기
+    int *seats = mmap(NULL, sizeof(int), PROT_READ | PROT_WRITE,
+                      MAP_SHARED, fd, 0);                  // 내 메모리에 붙이기
+    if (seats == MAP_FAILED) return 1;
+
+    if (argc &gt; 1) *seats = atoi(argv[1]);                  // 숫자를 주면 씀
+    else printf("남은 자리 %d\n", *seats);                 // 없으면 읽음
+    return 0;
+}</code></pre>
+<pre><code class="language-bash"># 42를 공유 메모리에 쓰기
+$ ./shm 42
+
+# 공유 메모리에서 읽기
+$ ./shm
+남은 자리 42</code></pre>
+<ul>
+  <li>두 번의 실행은 서로 다른 프로세스지만 이름이 같아 같은 메모리를 봄</li>
+</ul>
+</details>
+
+<ul>
+  <li>붙인 뒤에는 시스템 콜 없이 보통 변수처럼 읽고 씀</li>
+  <li>붙은 주소는 프로세스마다 다를 수 있음
+    <ul>
+      <li>그래서 공유 메모리 안에 포인터를 그대로 저장하면 안 됨. 시작점에서 떨어진 거리를 적어야 함</li>
+    </ul>
+  </li>
+</ul>
+
+<h3>(2) 생산자와 소비자</h3>
+<blockquote class="def">
+  <p><b>생산자-소비자 문제</b>는 데이터를 만드는 프로세스와 쓰는 프로세스가 버퍼를 함께 쓸 때, 가득 차거나 비면 서로 기다리게 하는 문제</p>
+</blockquote>
+
+<h4>버퍼가 필요한 이유</h4>
+<ul>
+  <li>예: 카메라가 장면을 만들고 녹화 프로그램이 압축함</li>
+  <li>둘의 속도가 순간마다 다르므로 사이에 모아 둘 곳이 필요함
+    <ul>
+      <li>버퍼가 비면 소비자가 기다림</li>
+      <li>버퍼가 가득 차면 생산자가 기다림</li>
+    </ul>
+  </li>
+  <li>크기에 끝이 있는 버퍼를 유한 버퍼(bounded buffer), 끝이 없다고 보는 버퍼를 무한 버퍼(unbounded buffer)라고 부름
+    <ul>
+      <li>무한 버퍼에서는 소비자만 기다림</li>
+    </ul>
+  </li>
+</ul>
+
+<h4>공유 메모리에 만든 원형 버퍼<ken-note name="⚙️ 암기"><b>생산자-소비자와 원형 버퍼: <code>in</code>은 넣을 칸, <code>out</code>은 꺼낼 칸</b> <i style="display:block; font-style:normal">비었음: <code>in == out</code>. 소비자가 기다림</i> <i style="display:block; font-style:normal">가득 참: <code>(in + 1) % N == out</code>. 생산자가 기다림</i> <i style="display:block; font-style:normal">칸이 N개면 N − 1개까지만 넣는다. 다 채우면 비었을 때와 구분할 수 없다.</i></ken-note></h4>
+<ul>
+  <li>배열의 마지막 칸 다음을 0번 칸으로 이어 되풀이해 씀</li>
+  <li>두 프로세스가 함께 보는 값
+    <ul>
+      <li><code>in</code>: 다음에 넣을 칸. 생산자만 고침</li>
+      <li><code>out</code>: 다음에 꺼낼 칸. 소비자만 고침</li>
+    </ul>
+  </li>
+</ul>
+<figure class="box">
+  <p class="box-title"><b>그림 10.</b> 다섯 칸짜리 원형 버퍼</p>
+  <div id="ring" class="row"></div>
+  <p class="say" id="ring-say" aria-live="polite"></p>
+  <div class="ctrl"><button type="button" class="go" id="ring-put">생산자: 넣기</button><button type="button" class="go" id="ring-get">소비자: 꺼내기</button><button type="button" id="ring-reset">처음으로</button></div>
+</figure>
+<table>
+  <thead><tr><th>알고 싶은 것</th><th>칸이 N개일 때의 식</th></tr></thead>
+  <tbody>
+    <tr><td>비었는가</td><td><code>in == out</code></td></tr>
+    <tr><td>가득 찼는가</td><td><code>(in + 1) % N == out</code></td></tr>
+    <tr><td>몇 개 들었는가</td><td><code>(in - out + N) % N</code></td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><code>%</code>: 나눈 나머지. 마지막 칸 다음에 0번으로 돌아가게 함</li>
+  <li>다섯 칸에 네 개까지만 넣는 이유
+    <ul>
+      <li>다섯 번째까지 넣으면 <code>in</code>과 <code>out</code>이 같아져 비었을 때와 구분할 수 없음</li>
+    </ul>
+  </li>
+  <li>데이터를 먼저 넣고 <code>in</code>을 나중에 옮겨야 함
+    <ul>
+      <li>순서를 바꾸면 소비자가 아직 채우지 않은 칸을 읽을 수 있음</li>
+    </ul>
+  </li>
+  <li>기다리는 동안 <code>while</code>로 계속 확인하면 CPU를 낭비함<ken-note name="바쁜 대기">조건이 맞을 때까지 반복문을 돌며 확인하는 방법이다(busy waiting). 기다리는 동안 잠들게 하는 방법은 동기화에서 다룬다.</ken-note></li>
+</ul>
+<div class="callout"><strong>생산자가 둘이면 이 방법만으로는 안전하지 않다</strong>두 생산자가 같은 <code>in</code>을 읽으면 같은 칸에 쓰게 되고, 먼저 쓴 데이터가 오류도 없이 사라진다. 이때는 한 번에 하나만 버퍼를 고치게 하는 동기화가 필요하다.</div>
+
+<details>
+<summary>버퍼는 모두 큐일까?</summary>
+<ul>
+  <li>모두 큐는 아님. 두 말이 가리키는 것이 다름</li>
+  <li>버퍼: 데이터를 잠시 담아 두는 메모리. 무엇에 쓰는지를 나타내는 말</li>
+  <li>큐: 먼저 넣은 것을 먼저 꺼내는 자료구조. 어떤 순서로 꺼내는지를 나타내는 말</li>
+  <li>둘 다인 것: 생산자와 소비자 사이의 원형 버퍼
+    <ul>
+      <li>자료구조에서 배우는 원형 큐와 같음. <code>out</code>이 앞(front), <code>in</code>이 뒤(rear)</li>
+    </ul>
+  </li>
+  <li>버퍼지만 큐가 아닌 것: <code>read(fd, buf, 100)</code>으로 파일 내용을 담은 배열 <code>buf</code>
+    <ul>
+      <li>순서와 상관없이 <code>buf[50]</code>처럼 아무 칸이나 읽을 수 있음</li>
+    </ul>
+  </li>
+</ul>
+</details>
+
+<details>
+<summary>큐를 원형으로 만드는 이유</summary>
+<ul>
+  <li>원형이 아닌 배열 큐는 꺼내고 남은 앞쪽 빈칸을 다시 쓰지 못함
+    <ul>
+      <li>예: 다섯 칸에 A부터 E까지 넣고 A와 B를 꺼냄</li>
+      <li>앞의 두 칸이 비었지만 <code>in</code>이 배열 끝에 닿아 F를 넣지 못함</li>
+    </ul>
+  </li>
+  <li>빈칸을 다시 쓰는 방법
+    <ul>
+      <li>남은 데이터를 앞으로 당김. 데이터가 많으면 느림</li>
+      <li>연결 리스트로 만듦. 보통 넣고 꺼낼 때마다 메모리를 받고 돌려줘야 함</li>
+      <li>끝에 닿으면 0번 칸으로 돌아감. 데이터를 옮기거나 메모리를 새로 받지 않아도 됨. 이것이 원형 큐</li>
+    </ul>
+  </li>
+  <li>0번 칸으로 돌아가는 코드는 <code>in = (in + 1) % 5</code> 한 줄</li>
+  <li>공유 메모리에도 잘 맞음
+    <ul>
+      <li>공유 메모리는 보통 크기를 정해 놓고 만듦</li>
+      <li>연결 리스트는 만들기 까다로움. <code>malloc()</code>으로 받은 칸은 자기 힙에 있어 상대가 볼 수 없음</li>
+      <li>공유 메모리 안에 만들어도, 붙은 주소가 프로세스마다 다를 수 있어 포인터를 그대로 넘기지 못함</li>
+    </ul>
+  </li>
+</ul>
+</details>
+
+<h3>(3) 메시지를 보내는 방식</h3>
+<blockquote class="def">
+  <p><b>메일박스</b>(mailbox)는 프로세스가 메시지를 넣고 꺼낼 수 있는, 고유한 이름이 있는 객체</p>
+  <p><b>버퍼링</b>(buffering)은 받기 전의 메시지를 큐에 모아 두는 일</p>
+</blockquote>
+
+<h4>누구에게 보내는가</h4>
+<table>
+  <thead><tr><th>방식</th><th>보내는 곳</th><th>받는 프로세스가 바뀌면</th></tr></thead>
+  <tbody>
+    <tr><td>직접 통신</td><td>상대 프로세스의 이름</td><td>그 이름을 쓴 곳을 모두 고쳐야 함</td></tr>
+    <tr><td>간접 통신</td><td>메일박스의 이름</td><td>보내는 쪽은 그대로 두면 됨</td></tr>
+  </tbody>
+</table>
+
+<ul>
+  <li>직접 통신의 두 가지 모양
+    <ul>
+      <li>대칭: 보내는 쪽과 받는 쪽이 모두 상대의 이름을 적음</li>
+      <li>비대칭: 보내는 쪽만 적음. 받는 쪽은 누구에게서든 받고 보낸 이를 확인함</li>
+    </ul>
+  </li>
+  <li>메일박스는 보통 큐로 구현함</li>
+  <li>간접 통신에서는 셋 이상이 메일박스 하나를 함께 쓸 수 있음
+    <ul>
+      <li>둘이 동시에 받으려 해도 메시지 하나는 한 프로세스만 받음. 누가 받을지는 시스템이 규칙으로 정함</li>
+    </ul>
+  </li>
+  <li>메일박스의 주인
+    <ul>
+      <li>프로세스: 주인만 받을 수 있고, 주인이 끝나면 메일박스도 사라짐</li>
+      <li>운영체제: 프로세스가 끝나도 남음. 만들고 지우는 방법을 운영체제가 제공함</li>
+    </ul>
+  </li>
+</ul>
+<details>
+<summary>메일박스와 메시지 큐(예: RabbitMQ) 비교</summary>
+<ul>
+  <li>같은 점: 받을 프로그램이 아니라 큐의 이름을 적어 보냄<ken-note name="익스체인지">정확히는 RabbitMQ의 익스체인지(exchange)에 보내면 익스체인지가 규칙에 따라 큐에 넣는다. 기본 익스체인지를 쓰면 큐의 이름을 적어 보내는 것과 같다.</ken-note></li>
+  <li>예: 게임 서버가 "아이템 지급" 메시지를 큐에 넣으면 받는 프로그램 가운데 하나가 꺼내 처리함. 받는 프로그램을 바꾸거나 늘려도 게임 서버는 고치지 않음</li>
+  <li>다른 점: 메일박스는 보통 운영체제가 관리하고 한 컴퓨터 안에서 씀. RabbitMQ는 따로 실행하는 서버 프로그램이고 여러 컴퓨터 사이에서 씀</li>
+  <li>큐가 있다고 모두 간접 통신은 아님
+    <ul>
+      <li>직접 통신에서도 메시지가 큐에 쌓일 수 있음</li>
+      <li>보낼 때 프로세스를 적으면 직접 통신, 메일박스를 적으면 간접 통신</li>
+    </ul>
+  </li>
+</ul>
+</details>
+
+<h4>얼마나 기다리는가<ken-note name="⚙️ 암기"><b>동기와 비동기: 끝날 때까지 멈춰 있나?</b> <i style="display:block; font-style:normal">그렇다: 동기(blocking)</i> <i style="display:block; font-style:normal">아니다, 바로 돌아온다: 비동기(nonblocking)</i> <i style="display:block; font-style:normal">보내기와 받기가 모두 동기면 둘이 한 시점에 만난다. 이것이 랑데부다.</i></ken-note></h4>
+<table>
+  <thead><tr><th>방식</th><th>보낼 때</th><th>받을 때</th></tr></thead>
+  <tbody>
+    <tr><td>동기(blocking)</td><td>상대나 메일박스가 받을 때까지 멈춤</td><td>메시지가 올 때까지 멈춤</td></tr>
+    <tr><td>비동기(nonblocking)</td><td>맡기고 바로 다음 일을 함</td><td>메시지가 없으면 없다는 답을 받고 돌아옴</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li>둘 다 동기로 하면 보내는 쪽과 받는 쪽이 한 시점에 만남<ken-note name="랑데부">보내기와 받기가 모두 동기일 때 둘이 만나 메시지를 건네는 일이다(rendezvous).</ken-note>
+    <ul>
+      <li>생산자는 보내기만, 소비자는 받기만 되풀이하면 됨. 비었는지 가득 찼는지 직접 확인하지 않아도 됨</li>
+    </ul>
+  </li>
+</ul>
+
+<h4>얼마나 쌓아 두는가</h4>
+<table>
+  <thead><tr><th>큐의 용량</th><th>보내는 쪽이 멈추는 때</th></tr></thead>
+  <tbody>
+    <tr><td>0<br>무용량(zero capacity)</td><td>상대가 받을 때까지 매번</td></tr>
+    <tr><td>정해진 개수<br>유한 용량(bounded capacity)</td><td>큐가 가득 찼을 때</td></tr>
+    <tr><td>끝없음<br>무한 용량(unbounded capacity)</td><td>멈추지 않음</td></tr>
+  </tbody>
+</table>
+<figure class="box" id="capacity">
+  <p class="box-title"><b>그림 11.</b> 큐의 용량에 따라 보내는 쪽이 멈추는 시간</p>
+  <p class="name">보내는 쪽: 만드는 데 1초씩</p>
+  <div class="time">
+    <span>용량 0</span><div class="track"><i class="make" style="flex:1">1</i><i class="make cut" style="flex:1">2</i><i class="stop" style="flex:2"><span>멈춤</span></i><i class="make" style="flex:1">3</i><i class="stop" style="flex:2"><span>멈춤</span></i><i class="make" style="flex:1">4</i><i class="stop" style="flex:2"><span>멈춤</span></i><i class="make" style="flex:1">5</i><i class="stop" style="flex:2"><span>멈춤</span></i><i class="none" style="flex:3">끝</i></div>
+    <span>용량 2</span><div class="track"><i class="make" style="flex:1">1</i><i class="make cut" style="flex:1">2</i><i class="make cut" style="flex:1">3</i><i class="make cut" style="flex:1">4</i><i class="make cut" style="flex:1">5</i><i class="stop" style="flex:2"><span>멈춤</span></i><i class="none" style="flex:9">끝</i></div>
+    <span>끝없음</span><div class="track"><i class="make" style="flex:1">1</i><i class="make cut" style="flex:1">2</i><i class="make cut" style="flex:1">3</i><i class="make cut" style="flex:1">4</i><i class="make cut" style="flex:1">5</i><i class="none" style="flex:11">끝</i></div>
+    <span></span><div class="ticks"><span style="left:0">0</span><span style="left:31.25%">5</span><span style="left:43.75%">7</span><span style="left:81.25%">13초</span></div>
+  </div>
+  <p class="name" style="margin-top:18px">받는 쪽: 처리하는 데 3초씩</p>
+  <div class="time">
+    <span>모두</span><div class="track"><i class="none" style="flex:1"></i><i class="user" style="flex:3">1</i><i class="user cut" style="flex:3">2</i><i class="user cut" style="flex:3">3</i><i class="user cut" style="flex:3">4</i><i class="user cut" style="flex:3">5</i></div>
+    <span></span><div class="ticks"><span style="left:0">0</span><span style="left:100%">16초</span></div>
+  </div>
+  <p class="key"><span class="make">만듦</span><span class="stop">멈춤</span><span class="user">처리함</span></p>
+  <figcaption>숫자는 몇 번째 메시지인지를 나타냄. 용량이 클수록 보내는 쪽은 일찍 끝나지만, 다섯 개가 모두 처리되는 때는 셋 다 16초</figcaption>
+</figure>
+<ul>
+  <li>큐를 늘려도 받는 쪽이 빨라지지는 않음
+    <ul>
+      <li>잠깐 몰리는 메시지를 받아 두는 역할만 함</li>
+    </ul>
+  </li>
+</ul>
+
+<h3 id="pipe">(4) 파이프</h3>
+<blockquote class="def">
+  <p><b>파이프</b>(pipe)는 한 프로세스가 쓴 데이터를 다른 프로세스가 읽도록 커널이 메모리에 만들어 주는 버퍼</p>
+  <p><b>파일 디스크립터</b>(file descriptor)는 프로세스가 연 파일, 파이프, 소켓을 가리키는 정수</p>
+</blockquote>
+
+<h4>셸에서 <code>ls | grep txt</code>를 실행할 때</h4>
+<ul>
+  <li>파일 이름 가운데 txt가 든 것만 출력함. <code>ls</code>는 파일 이름을 출력하고, <code>grep txt</code>는 txt가 든 줄만 골라 출력하는 명령어</li>
+  <li><code>ls</code>는 화면에 출력할 글자를 <code>write()</code>로 파이프에 넣고, <code>grep</code>은 <code>read()</code>로 넣은 순서대로 꺼냄</li>
+  <li>파이프가 없다면 파일을 거쳐야 함
+    <ul>
+      <li><code>ls &gt; list.tmp</code>로 저장하고, <code>grep txt list.tmp</code>로 찾고, <code>rm list.tmp</code>로 지움</li>
+    </ul>
+  </li>
+  <li>생산자-소비자 문제와 같은 구조. <code>ls</code>가 생산자, <code>grep</code>이 소비자, 파이프가 유한 버퍼
+    <ul>
+      <li>기다리는 일은 커널이 맡음. 파이프가 비어 있으면 <code>read()</code>가, 가득 차면 <code>write()</code>가 기다림</li>
+    </ul>
+  </li>
+</ul>
+
+<h4>일반 파이프와 이름 있는 파이프</h4>
+<ul>
+  <li>일반 파이프: 이름이 없어 다른 프로세스가 찾을 수 없음
+    <ul>
+      <li>그래서 파이프를 먼저 만들고 <code>fork()</code>로 자식에게 물려줌</li>
+      <li>셸의 <code>|</code>가 만드는 것도 일반 파이프</li>
+    </ul>
+  </li>
+  <li>이름 있는 파이프: 파일처럼 이름이 있어 부모와 자식 사이가 아닌 프로세스도 쓸 수 있음
+    <ul>
+      <li>UNIX에서는 FIFO라고 부르고 <code>mkfifo</code>로 만듦</li>
+      <li>쓰던 프로세스가 끝나도 지울 때까지 남음</li>
+    </ul>
+  </li>
+</ul>
+<details>
+<summary>셸에서 이름 있는 파이프 쓰기</summary>
+<pre><code class="language-bash"># 이름 있는 파이프 만들기
+$ mkfifo bell
+
+# 파일처럼 보이는지 확인하기
+$ ls -l bell
+prw-r--r-- 1 root root 0 Dec 25 13:55 bell
+
+# 읽는 쪽을 먼저 실행해 기다리게 하기
+$ cat bell &amp;
+
+# 다른 프로세스가 파이프에 쓰기
+$ echo "도착" &gt; bell
+도착</code></pre>
+<ul>
+  <li>맨 앞의 <code>p</code>가 파이프라는 표시. 이름만 파일로 보이고 데이터는 커널을 지나감</li>
+</ul>
+</details>
+
+<h4>표준 입출력과 파이프의 번호</h4>
+<table>
+  <thead><tr><th>번호</th><th>이름</th><th>하는 일</th></tr></thead>
+  <tbody>
+    <tr><td>0</td><td>표준 입력(stdin)</td><td>입력을 읽음. 보통 키보드</td></tr>
+    <tr><td>1</td><td>표준 출력(stdout)</td><td>결과를 씀. 보통 화면</td></tr>
+    <tr><td>2</td><td>표준 오류(stderr)</td><td>오류 메시지를 씀. 보통 화면</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li>프로그램을 실행하면 보통 이 셋이 이미 열려 있음. 새로 열면 비어 있는 가장 작은 번호를 받음</li>
+</ul>
+<pre><code class="language-c">int p[2];
+pipe(p);
+// p[0] = 3 (읽는 끝)
+// p[1] = 4 (쓰는 끝)</code></pre>
+<ul>
+  <li><code>pipe(p)</code>를 부르면 커널이 배열 <code>p</code>에 파일 디스크립터 두 개를 적어 줌
+    <ul>
+      <li>0, 1, 2번이 쓰이고 있어 3과 4를 받음<ken-note>Linux에서 0, 1, 2번만 열린 채로 실행한 결과다.</ken-note></li>
+      <li>배열에는 번호만 있음. 데이터는 커널의 버퍼에 있음</li>
+    </ul>
+  </li>
+  <li>다른 파일이 열려 있으면 번호는 달라짐. <code>p[0]</code>이 읽는 끝, <code>p[1]</code>이 쓰는 끝인 것은 항상 같음
+    <ul>
+      <li>표준 입력 0번, 표준 출력 1번과 짝이 맞음</li>
+      <li>읽는 끝에 <code>write(p[0], …)</code>를 부르면 <code>Bad file descriptor</code> 오류로 실패함</li>
+    </ul>
+  </li>
+  <li><code>ls | grep txt</code>에서는 셸이 <code>ls</code>의 1번을 파이프의 쓰는 끝에, <code>grep</code>의 0번을 읽는 끝에 연결함<ken-note name="dup2()">번호 하나가 다른 번호와 같은 곳을 가리키게 하는 시스템 콜이다. 셸은 <code>fork()</code>한 뒤 <code>exec()</code>를 부르기 전에 자식에서 <code>dup2(p[1], 1)</code>이나 <code>dup2(p[0], 0)</code>을 부른다.</ken-note>
+    <ul>
+      <li>1번이 화면이든 파이프든 <code>ls</code>는 똑같이 <code>write(1, …)</code>로 씀</li>
+    </ul>
+  </li>
+</ul>
+
+<h4>데이터가 흐르는 방향<ken-note name="⚙️ 암기"><b>일반 파이프: 0으로 읽고 1로 쓴다</b> <i style="display:block; font-style:normal"><code>p[0]</code>: 읽는 끝</i> <i style="display:block; font-style:normal"><code>p[1]</code>: 쓰는 끝</i> <i style="display:block; font-style:normal">일반 파이프는 한 방향이고, 보통 부모와 자식 사이에 쓴다.</i> <i style="display:block; font-style:normal">쓰는 끝이 모두 닫혀야 읽는 쪽이 끝났음을 안다. 그래서 쓰지 않는 끝은 닫는다.</i></ken-note></h4>
+<ul>
+  <li>반이중(half duplex): 양쪽으로 보낼 수 있지만 한 번에 한 방향만. 예: 무전기</li>
+  <li>전이중(full duplex): 양쪽이 동시에 보낼 수 있음. 예: 전화</li>
+  <li>일반 파이프는 한 방향으로만 흐름
+    <ul>
+      <li>묻고 답하려면 파이프를 두 개 만듦</li>
+    </ul>
+  </li>
+</ul>
+<figure class="box">
+  <p class="box-title"><b>그림 12.</b> 부모가 자식에게 보내는 파이프</p>
+  <div id="pipes" class="stage"></div>
+  <ol id="pipes-steps" class="steps">
+    <li><span><b><code>pipe()</code>를 부름.</b> 읽는 끝 <code>p[0]</code>과 쓰는 끝 <code>p[1]</code>이 생김</span></li>
+    <li><span><b><code>fork()</code>를 부름.</b> 자식도 두 끝을 물려받음</span></li>
+    <li><span><b>쓰지 않는 끝을 닫음.</b> 부모는 쓰는 끝만, 자식은 읽는 끝만 남김</span></li>
+    <li><span><b>부모가 다 쓰고 닫음.</b> 쓰는 끝을 연 프로세스가 없어지고, 자식은 남은 데이터를 읽은 뒤 끝났음을 앎</span></li>
+  </ol>
+</figure>
+<details>
+<summary>코드로 파이프 확인하기</summary>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+#include &lt;sys/wait.h&gt;
+#include &lt;unistd.h&gt;
+
+int main(void) {
+    int p[2];
+    if (pipe(p) &lt; 0) return 1;           // p[0]은 읽는 끝, p[1]은 쓰는 끝
+    pid_t child = fork();
+    if (child &lt; 0) return 1;
+    if (child == 0) {                    // 자식: 읽는 쪽
+        close(p[1]);
+        int v, sum = 0;
+        while (read(p[0], &amp;v, sizeof v) &gt; 0) sum += v;
+        printf("합계 %d\n", sum);
+        return 0;
+    }
+    close(p[0]);                         // 부모: 쓰는 쪽
+    for (int v = 1; v &lt;= 4; v++) write(p[1], &amp;v, sizeof v);
+    close(p[1]);                         // 다 썼다고 알림
+    wait(NULL);
+    return 0;
+}</code></pre>
+<pre><code class="language-text">합계 10</code></pre>
+<ul>
+  <li>자식의 <code>close(p[1])</code>을 지우면 프로그램이 끝나지 않음<ken-note>같은 환경에서 그 줄만 지우고 실행했더니 3초가 지나도 끝나지 않아 강제로 멈췄다.</ken-note>
+    <ul>
+      <li>자식 자신이 쓰는 끝을 열고 있어 커널은 아직 데이터가 더 올 수 있다고 봄</li>
+    </ul>
+  </li>
+</ul>
+</details>
+
+<ul>
+  <li>읽는 쪽은 데이터가 얼마나 올지 모름
+    <ul>
+      <li>쓰는 끝이 모두 닫히면 <code>read()</code>가 0을 돌려주어 끝났음을 앎</li>
+    </ul>
+  </li>
+  <li>파이프에 담을 수 있는 양은 정해져 있음. Linux에서는 보통 64 KB
+    <ul>
+      <li>읽는 끝이 모두 닫힌 파이프에 쓰면 신호(SIGPIPE)를 받고, 따로 처리하지 않으면 끝남</li>
+    </ul>
+  </li>
+</ul>
+
+<h3>(5) 소켓</h3>
+<blockquote class="def">
+  <p><b>소켓</b>(socket)은 프로세스가 네트워크로 데이터를 주고받으려고 운영체제에 요청해 만드는 객체</p>
+  <p><b>포트</b>(port)는 한 컴퓨터 안에서 통신할 프로그램을 구분하는 번호</p>
+  <p><b>TCP</b>(transmission control protocol)는 두 컴퓨터가 먼저 연결을 맺고, byte를 보낸 순서대로 빠짐없이 전달하는 전송 규약</p>
+  <p><b>UDP</b>(user datagram protocol)는 연결을 맺지 않고 데이터를 하나씩 따로 보내는 전송 규약</p>
+</blockquote>
+
+<h4>PID 대신 주소와 포트를 쓰는 이유</h4>
+<ul>
+  <li>소켓은 IP 주소와 포트로 가리킴</li>
+  <li>PID는 한 컴퓨터 안에서만 고유함
+    <ul>
+      <li>다른 컴퓨터의 프로세스는 IP 주소와 포트로 찾음</li>
+      <li>건물 주소와 호수에 비유할 수 있음</li>
+    </ul>
+  </li>
+  <li>서버와 클라이언트의 포트
+    <ul>
+      <li>서버: 미리 알려진 번호에서 기다림. 예: SSH는 22, HTTP는 80, HTTPS는 443<ken-note name="잘 알려진 포트">널리 쓰는 서비스에 정해 둔 1024보다 작은 번호다(well-known port).</ken-note></li>
+      <li>클라이언트: 연결할 때 운영체제가 비어 있는 번호를 줌</li>
+    </ul>
+  </li>
+</ul>
+
+<h4>서버 포트 하나로 여러 연결을 구분하는 방법<ken-note name="⚙️ 암기"><b>소켓: 소켓은 IP 주소와 포트로 가리킨다</b> <i style="display:block; font-style:normal">연결을 구분하는 네 값: 클라이언트의 주소와 포트, 서버의 주소와 포트</i> <i style="display:block; font-style:normal">TCP: 먼저 연결을 맺고, 받았는지 확인(ACK)하며 순서대로 빠짐없이 보낸다.</i> <i style="display:block; font-style:normal">UDP: 연결도 확인도 없이 하나씩 보낸다. 가볍지만 빠지거나 순서가 바뀔 수 있다.</i></ken-note></h4>
+<figure class="box" id="sockets">
+  <p class="box-title"><b>그림 13.</b> 서버의 443번 포트에 연결된 소켓 세 개</p>
+  <svg class="net" viewBox="0 0 380 290" role="img" aria-label="노트북의 포트 50000은 서버의 소켓 A, 노트북의 포트 50001은 소켓 B, 휴대폰의 포트 50000은 소켓 C와 연결됨. 서버에는 새 연결을 기다리는 소켓이 따로 있음">
+    <rect class="hw" x="4" y="4" width="152" height="156" rx="9"/><text x="80" y="31">노트북</text><text x="80" y="55">192.0.2.10</text>
+    <rect class="user" x="14" y="68" width="132" height="36" rx="7"/><text x="80" y="93">포트 50000</text><rect class="user" x="14" y="114" width="132" height="36" rx="7"/><text x="80" y="139">포트 50001</text>
+    <rect class="hw" x="4" y="176" width="152" height="110" rx="9"/><text x="80" y="203">휴대폰</text><text x="80" y="227">192.0.2.77</text>
+    <rect class="user" x="14" y="240" width="132" height="36" rx="7"/><text x="80" y="265">포트 50000</text>
+    <rect class="hw" x="212" y="4" width="164" height="282" rx="9"/><text x="294" y="31">서버</text><text x="294" y="55">198.51.100.5 : 443</text>
+    <rect class="os" x="222" y="68" width="144" height="36" rx="7"/><text x="294" y="93">소켓 A</text><rect class="os" x="222" y="114" width="144" height="36" rx="7"/><text x="294" y="139">소켓 B</text><rect class="os" x="222" y="160" width="144" height="36" rx="7"/><text x="294" y="185">소켓 C</text>
+    <rect class="user" x="222" y="218" width="144" height="58" rx="7"/><text x="294" y="242">연결을 받는 소켓</text><text x="294" y="265">새 연결을 기다림</text>
+    <path d="M146 86 Q184 83 222 86"/><path d="M146 132 Q184 129 222 132"/><path d="M146 258 Q184 215 222 178"/>
+  </svg>
+  <figcaption>서버의 주소와 포트는 셋 다 같음. 클라이언트의 주소나 포트가 달라서 서로 다른 연결이 됨</figcaption>
+</figure>
+<ul>
+  <li>운영체제는 양쪽의 주소와 포트, 네 값을 함께 봄<ken-note>TCP 연결을 기준으로 한 설명이다. 그림의 주소는 문서에 쓰도록 정해 둔 예시 주소다.</ken-note>
+    <ul>
+      <li>소켓 A와 B: 클라이언트의 포트가 다름</li>
+      <li>소켓 A와 C: 클라이언트의 포트는 같지만 주소가 다름</li>
+    </ul>
+  </li>
+</ul>
+
+<h4>TCP와 UDP의 차이</h4>
+<table>
+  <thead><tr><th>비교</th><th>TCP</th><th>UDP</th></tr></thead>
+  <tbody>
+    <tr><td>연결</td><td>먼저 맺음</td><td>맺지 않음</td></tr>
+    <tr><td>도착 확인</td><td>ACK로 확인하고, 없으면 다시 보냄</td><td>확인하지 않음</td></tr>
+    <tr><td>순서</td><td>보낸 순서대로 전달함</td><td>바뀔 수 있음</td></tr>
+    <tr><td>게임의 예</td><td>아이템 구매. 빠지면 안 됨</td><td>캐릭터 위치. 하나가 빠져도 곧 새 위치가 옴</td></tr>
+  </tbody>
+</table>
+
+<h4>TCP가 연결을 맺는 순서</h4>
+<table>
+  <thead><tr><th>신호</th><th>보내는 쪽</th><th>뜻</th></tr></thead>
+  <tbody>
+    <tr><td>① SYN</td><td style="white-space:nowrap">클라이언트</td><td>연결을 요청함. 내 시작 번호를 알림</td></tr>
+    <tr><td>② SYN + ACK</td><td>서버</td><td>요청을 받았음. 내 시작 번호도 알림</td></tr>
+    <tr><td>③ ACK</td><td>클라이언트</td><td>받았음. 이제 양쪽 모두 데이터를 보낼 수 있음</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><b>3방향 핸드셰이크</b>(three-way handshake): 위의 신호 세 개로 연결을 맺는 과정
+    <ul>
+      <li>SYN(synchronize): byte에 매길 시작 번호를 맞추자는 신호</li>
+      <li>ACK(acknowledgment): 받았다는 확인</li>
+    </ul>
+  </li>
+  <li>세 번인 이유: 양쪽이 저마다 시작 번호를 알리고, 상대가 받았는지 확인해야 함
+    <ul>
+      <li>서버는 ACK와 SYN을 한 번에 보내므로 네 번이 아니라 세 번</li>
+    </ul>
+  </li>
+</ul>
+<figure class="box" id="tcp">
+  <p class="box-title"><b>그림 14.</b> 연결을 맺고 hello를 보낼 때 오가는 신호</p>
+  <svg class="net" viewBox="0 0 400 322" role="img" aria-label="1. 클라이언트가 서버에 SYN을 보냄. 2. 서버가 SYN과 ACK를 보냄. 3. 클라이언트가 ACK를 보내 연결이 맺어짐. 4. 클라이언트가 hello를 번호 1부터 5까지 보냄. 5. 서버가 다음 번호 6을 적은 ACK를 보냄">
+    <path d="M60 44 V318"/><path d="M340 44 V318"/>
+    <rect class="user" x="4" y="4" width="112" height="38" rx="7"/><text x="60" y="30">클라이언트</text><rect class="user" x="284" y="4" width="112" height="38" rx="7"/><text x="340" y="30">서버</text>
+    <text x="200" y="71">① SYN</text><path d="M62 72 q137 6 274 16 m-11 -8 l11 8 l-11 6"/>
+    <text x="200" y="115">② SYN + ACK</text><path d="M338 116 q-137 6 -274 16 m11 -8 l-11 8 l11 6"/>
+    <text x="200" y="159">③ ACK</text><path d="M62 160 q137 6 274 16 m-11 -8 l11 8 l-11 6"/>
+    <rect class="os" x="126" y="188" width="148" height="34" rx="7"/><text x="200" y="211">연결이 맺어짐</text>
+    <text x="200" y="249">④ hello: 번호 1~5</text><path d="M62 250 q137 6 274 16 m-11 -8 l11 8 l-11 6"/>
+    <text x="200" y="293">⑤ ACK: 다음은 6</text><path d="M338 294 q-137 6 -274 16 m11 -8 l-11 8 l11 6"/>
+  </svg>
+  <figcaption>hello는 5 byte. 시작 번호를 0으로 놓고 셈</figcaption>
+</figure>
+<ul>
+  <li>연결한 뒤에도 받는 쪽은 다음에 받을 번호를 ACK에 적어 보냄<ken-note>루프백에서 hello를 보내고 오간 신호를 잡아 확인했다. 실제 시작 번호는 연결할 때마다 다르다.</ken-note>
+    <ul>
+      <li>ACK가 오지 않으면 다시 보내므로 빠지지 않음</li>
+      <li>번호를 보고 맞추므로 순서가 바뀌지 않음</li>
+    </ul>
+  </li>
+  <li>SYN과 ACK는 커널이 주고받음. 프로그램의 코드에는 보이지 않음</li>
+</ul>
+
+<h4>서버가 연결을 받는 순서</h4>
+<ol>
+  <li>소켓을 만들어 정해진 포트에 묶고 기다림</li>
+  <li>연결이 맺어지면 <code>accept()</code>가 그 클라이언트와만 쓸 새 소켓을 돌려줌</li>
+  <li>새 소켓으로 데이터를 주고받고 닫음</li>
+  <li>처음 만든 소켓은 계속 다음 연결을 기다림</li>
+</ol>
+<details>
+<summary>서버와 클라이언트 실행하기</summary>
+<pre><code class="language-python">import socket
+
+door = socket.create_server(("127.0.0.1", 7000))   # 포트 7000에서 기다릴 소켓
+while True:
+    conn, client = door.accept()                   # 클라이언트가 올 때까지 멈춤
+    with conn:
+        name = conn.recv(100).decode()
+        print("접속:", client)
+        conn.sendall(f"{name}님, 안녕하세요".encode())</code></pre>
+<pre><code class="language-python">import socket
+
+with socket.create_connection(("127.0.0.1", 7000)) as s:
+    s.sendall("민수".encode())
+    print(s.recv(100).decode())</code></pre>
+<pre><code class="language-text">접속: ('127.0.0.1', 44538)
+민수님, 안녕하세요
+접속: ('127.0.0.1', 44548)
+민수님, 안녕하세요</code></pre>
+<ul>
+  <li>서버를 켜 두고 클라이언트를 두 번 실행한 결과. "접속"은 서버가, 인사는 클라이언트가 출력함</li>
+  <li>127.0.0.1은 자기 컴퓨터를 가리키는 주소<ken-note name="루프백">자기 자신에게 보내는 통신이다(loopback). 컴퓨터 한 대에서 서버와 클라이언트를 함께 시험할 때 쓴다.</ken-note></li>
+  <li>클라이언트의 포트는 실행할 때마다 달라짐</li>
+</ul>
+</details>
+
+<div class="callout"><strong>TCP는 메시지의 경계를 지켜 주지 않는다</strong>TCP는 byte를 순서대로 보낼 뿐이다. 두 번 나눠 보낸 데이터를 상대가 한 번에 받거나, 한 번 보낸 데이터를 나눠 받을 수 있다. 길이를 먼저 보내거나 끝 표시를 정해야 메시지를 구분할 수 있다.</div>
+
+<h3>(6) RPC</h3>
+<blockquote class="def">
+  <p><b>RPC</b>(remote procedure call)는 다른 프로세스나 컴퓨터에 있는 함수를 내 프로그램의 함수처럼 부르는 방식</p>
+  <p><b>스텁</b>(stub)은 인자를 메시지로 만들어 보내거나, 받은 메시지에서 인자를 꺼내 진짜 함수를 부르는 코드</p>
+</blockquote>
+
+<h4>소켓만 쓸 때 불편한 점</h4>
+<ul>
+  <li>소켓은 byte만 전달함
+    <ul>
+      <li>어떤 기능을 부를지, 값을 어떤 모양으로 보낼지 직접 정해야 함</li>
+    </ul>
+  </li>
+  <li>RPC에서는 스텁이 이 일을 대신함</li>
+</ul>
+<figure class="box" id="rpc">
+  <p class="box-title"><b>그림 15.</b> price("국수", 2)의 호출과 반환</p>
+  <svg class="net" viewBox="0 0 400 342" role="img" aria-label="1. 프로그램이 클라이언트 스텁을 호출함. 2. 스텁이 메시지로 보냄. 3. 서버 스텁이 인자를 꺼내 진짜 price 함수를 호출함. 4. 18000을 돌려받음. 5. 결과를 메시지로 보냄. 6. 프로그램이 18000을 받음">
+    <rect class="hw" x="2" y="4" width="150" height="322" rx="9"/><text x="77" y="29">클라이언트 컴퓨터</text><rect class="user" x="12" y="42" width="130" height="54" rx="7"/><text x="77" y="64">프로그램</text><text class="small" x="77" y="86">price("국수", 2)</text><rect class="os" x="12" y="206" width="130" height="110" rx="7"/><text x="77" y="267">스텁(stub)</text>
+    <rect class="hw" x="248" y="4" width="150" height="322" rx="9"/><text x="323" y="29">서버 컴퓨터</text><rect class="user" x="258" y="42" width="130" height="54" rx="7"/><text x="323" y="64">진짜 함수</text><text class="small" x="323" y="86">price</text><rect class="os" x="258" y="206" width="130" height="110" rx="7"/><text x="323" y="267">스텁(stub)</text>
+    <path d="M26 99 q2 50 0 102 m-7 -11 l7 12 l7 -12"/><text class="start" x="36" y="134">① 호출</text><path d="M128 203 q-2 -50 0 -102 m-7 11 l7 -12 l7 12"/><text class="end" x="118" y="182">⑥ 18000</text>
+    <path d="M272 203 q-2 -50 0 -102 m-7 11 l7 -12 l7 12"/><text class="start" x="282" y="124">③ 인자를</text><text class="start" x="282" y="146">꺼내 호출</text><path d="M374 99 q2 50 0 102 m-7 -11 l7 12 l7 -12"/><text class="end" x="364" y="186">④ 18000</text>
+    <text x="200" y="202">② 메시지로</text><text x="200" y="224">보냄</text><path d="M145 238 q55 -3 109 0 m-11 -7 l12 7 l-12 7"/>
+    <path d="M255 284 q-55 3 -109 0 m11 -7 l-12 7 l12 7"/><text x="200" y="310">⑤ 결과를</text><text x="200" y="332">메시지로 보냄</text>
+  </svg>
+  <figcaption>국수 하나가 9,000원일 때. 프로그램과 진짜 함수는 네트워크를 거친다는 것을 모름. 메시지는 스텁끼리 주고받음</figcaption>
+</figure>
+
+<h4>스텁이 하는 일<ken-note name="⚙️ 암기"><b>RPC와 스텁: 인자를 메시지로 만들고, 다시 꺼내 부른다</b> <i style="display:block; font-style:normal">RPC: 다른 컴퓨터의 함수를 내 함수처럼 부름</i> <i style="display:block; font-style:normal">클라이언트 스텁: 인자를 메시지로 만들어 보냄(마샬링)</i> <i style="display:block; font-style:normal">서버 스텁: 메시지에서 인자를 꺼내 진짜 함수를 부름</i></ken-note></h4>
+<ul>
+  <li>클라이언트 스텁: 진짜 함수 대신 호출됨. 인자를 메시지로 만들어 보냄</li>
+  <li>서버 스텁: 메시지에서 인자를 꺼내 진짜 함수를 부름</li>
+  <li><b>마샬링</b>(marshaling): 인자를 네트워크로 보낼 수 있는 모양으로 바꿈. 받은 쪽이 다시 푸는 일은 언마샬링(unmarshaling)</li>
+  <li>숫자를 적는 순서가 CPU마다 달라 공통 형식으로 맞춤<ken-note name="XDR">RPC에서 쓰는 공통 형식 가운데 하나다(external data representation).</ken-note>
+    <ul>
+      <li>빅 엔디언: 큰 자리 byte부터 적음</li>
+      <li>리틀 엔디언: 작은 자리 byte부터 적음</li>
+      <li>맞추지 않으면 32 bit 정수 1,000을 3,892,510,720으로 읽을 수 있음</li>
+    </ul>
+  </li>
+</ul>
+
+<details>
+<summary>1,000이 3,892,510,720이 되는 과정</summary>
+<figure class="box" id="endian">
+  <p class="box-title"><b>그림 16.</b> 리틀 엔디언 컴퓨터가 빅 엔디언 컴퓨터에 1,000을 보낼 때</p>
+  <div class="pair split">
+    <div><p class="name">그대로 보냄</p><svg class="net" viewBox="0 0 340 290" role="img" aria-label="메모리의 e8 03 00 00을 그대로 보내면 받는 쪽은 3,892,510,720으로 읽음">
+      <text x="170" y="24">보내는 쪽 메모리의 1,000</text><rect class="os" x="42" y="36" width="58" height="38" rx="7"/><text x="71" y="62">e8</text><rect class="user" x="108" y="36" width="58" height="38" rx="7"/><text x="137" y="62">03</text><rect class="user" x="174" y="36" width="58" height="38" rx="7"/><text x="203" y="62">00</text><rect class="user" x="240" y="36" width="58" height="38" rx="7"/><text x="269" y="62">00</text>
+      <path d="M170 82 q2 14 0 30 m-7 -11 l7 12 l7 -12"/><text class="how" x="188" y="104">그대로</text>
+      <text x="170" y="142">보낸 byte</text><rect class="os" x="42" y="154" width="58" height="38" rx="7"/><text x="71" y="180">e8</text><rect class="user" x="108" y="154" width="58" height="38" rx="7"/><text x="137" y="180">03</text><rect class="user" x="174" y="154" width="58" height="38" rx="7"/><text x="203" y="180">00</text><rect class="user" x="240" y="154" width="58" height="38" rx="7"/><text x="269" y="180">00</text>
+      <path d="M170 200 q2 14 0 30 m-7 -11 l7 12 l7 -12"/><text class="how" x="188" y="222">큰 자리부터 읽음</text>
+      <text class="num" x="170" y="266">받는 쪽: 3,892,510,720</text>
+    </svg></div>
+    <div><p class="name">공통 형식으로 바꿔 보냄</p><svg class="net" viewBox="0 0 340 290" role="img" aria-label="메모리의 e8 03 00 00을 00 00 03 e8로 바꿔 보내면 받는 쪽은 1,000으로 읽음">
+      <text x="170" y="24">보내는 쪽 메모리의 1,000</text><rect class="os" x="42" y="36" width="58" height="38" rx="7"/><text x="71" y="62">e8</text><rect class="user" x="108" y="36" width="58" height="38" rx="7"/><text x="137" y="62">03</text><rect class="user" x="174" y="36" width="58" height="38" rx="7"/><text x="203" y="62">00</text><rect class="user" x="240" y="36" width="58" height="38" rx="7"/><text x="269" y="62">00</text>
+      <path d="M170 82 q2 14 0 30 m-7 -11 l7 12 l7 -12"/><text class="how" x="188" y="104">스텁이 바꿈</text>
+      <text x="170" y="142">보낸 byte</text><rect class="user" x="42" y="154" width="58" height="38" rx="7"/><text x="71" y="180">00</text><rect class="user" x="108" y="154" width="58" height="38" rx="7"/><text x="137" y="180">00</text><rect class="user" x="174" y="154" width="58" height="38" rx="7"/><text x="203" y="180">03</text><rect class="os" x="240" y="154" width="58" height="38" rx="7"/><text x="269" y="180">e8</text>
+      <path d="M170 200 q2 14 0 30 m-7 -11 l7 12 l7 -12"/><text class="how" x="188" y="222">스텁이 읽음</text>
+      <text class="num" x="170" y="266">받는 쪽: 1,000</text>
+    </svg></div>
+  </div>
+  <figcaption>1,000은 16진수로 00 00 03 e8. 칸 하나가 1 byte</figcaption>
+</figure>
+</details>
+
+<ul>
+  <li>스텁은 보통 도구가 만들어 줌
+    <ul>
+      <li>함수의 이름과 인자를 인터페이스 정의 언어(IDL)로 적으면 양쪽 스텁이 생김</li>
+    </ul>
+  </li>
+</ul>
+<details>
+<summary>스텁을 직접 만들어 보기</summary>
+<p>클라이언트</p>
+<pre><code class="language-python">import json, socket
+
+# 클라이언트 스텁: 이름은 price지만 계산하지 않음
+def price(item, count):
+    with socket.create_connection(("127.0.0.1", 7001)) as s:
+        s.sendall(json.dumps(["price", item, count]).encode())
+        return json.loads(s.recv(1024))
+
+print(price("국수", 2))</code></pre>
+<p>서버</p>
+<pre><code class="language-python">import json, socket
+
+# 진짜 함수
+def price(item, count):
+    return {"국수": 9000}[item] * count
+
+# 서버 스텁: 인자를 꺼내 진짜 함수를 부름
+with socket.create_server(("127.0.0.1", 7001)) as s:
+    conn, _ = s.accept()
+    with conn:
+        name, item, count = json.loads(conn.recv(1024))
+        if name == "price":
+            conn.sendall(json.dumps(price(item, count)).encode())</code></pre>
+<p>서버를 켜 두고 클라이언트를 실행한 결과</p>
+<pre><code class="language-text">18000</code></pre>
+<ul>
+  <li>클라이언트의 <code>price</code>는 계산하지 않음. 인자를 보내고, 받은 결과를 돌려주기만 함</li>
+  <li><code>print(price("국수", 2))</code>만 보면 다른 프로세스가 계산했다는 것을 알 수 없음</li>
+  <li>마샬링은 <code>json.dumps()</code>, 언마샬링은 <code>json.loads()</code>가 맡음<ken-note>짧은 메시지 하나만 주고받아서 <code>recv()</code>를 한 번만 불렀다. 긴 메시지는 나뉘어 올 수 있어 끝까지 받는 코드가 필요하다.</ken-note></li>
+</ul>
+</details>
+
+<h4>서버의 포트를 아는 방법</h4>
+<ul>
+  <li>고정: 프로그램을 만들 때 포트를 정해 넣음. 간단하지만 나중에 바꾸기 어려움</li>
+  <li>동적: RPC 이름을 받으면 포트를 알려 주는 프로그램에 먼저 물어봄<ken-note name="매치메이커">정해진 포트에서 요청을 기다리는 프로그램이다(matchmaker).</ken-note>
+    <ul>
+      <li>처음에 한 번 더 묻는 대신 서버가 포트를 바꿀 수 있음</li>
+    </ul>
+  </li>
+</ul>
+
+<h4>답이 오지 않을 때</h4>
+<ul>
+  <li>요청이 사라졌는지, 처리한 뒤 답이 사라졌는지 클라이언트는 알 수 없음
+    <ul>
+      <li>그냥 다시 보내면 같은 일이 두 번 실행될 수 있음</li>
+    </ul>
+  </li>
+  <li>최대 한 번과 정확히 한 번의 차이
+    <ul>
+      <li><b>최대 한 번</b>(at most once): 요청마다 시각을 붙이고, 서버가 이미 처리한 요청을 무시함. 요청이 사라지면 실행되지 않을 수도 있음</li>
+      <li><b>정확히 한 번</b>(exactly once): 여기에 더해, 처리했다는 확인을 받을 때까지 클라이언트가 다시 보냄</li>
+      <li>이 확인도 ACK라고 부름. TCP의 ACK는 byte가 도착했다는 뜻이고, RPC의 ACK는 함수를 실행했다는 뜻</li>
+    </ul>
+  </li>
+  <li>여러 번 실행해도 결과가 같은 요청으로 바꾸면 다시 보내도 안전함
+    <ul>
+      <li>예: "500점 더하기" 대신 "주문 813번의 적립을 500점으로 기록하기"</li>
+    </ul>
+  </li>
+</ul>
+
+<h4>MSA와 gRPC</h4>
+<details>
+<summary>MSA에서 프로세스 간 통신이 필요한 이유</summary>
+<ul>
+  <li><b>MSA</b>(microservice architecture): 하나의 서비스를 주문, 상품, 결제처럼 기능별로 나눠 따로 실행하는 구조
+    <ul>
+      <li>주문 서비스: 주문만 처리하는 프로그램. 상품 서비스: 상품 정보와 가격만 다루는 프로그램</li>
+    </ul>
+  </li>
+  <li>나누기 전과 나눈 뒤의 차이
+    <ul>
+      <li>나누기 전: 한 프로그램이라 주문 코드가 가격 계산 함수를 바로 부름</li>
+      <li>나눈 뒤: 가격 계산 함수가 다른 프로세스에 있음. 대개 컴퓨터도 달라 메모리를 함께 쓸 수 없음</li>
+    </ul>
+  </li>
+  <li>주문 서비스가 가격을 알려면 프로세스 간 통신이 필요함. 많이 쓰는 방법은 gRPC, REST API, 메시지 큐</li>
+</ul>
+<figure class="box" id="msa">
+  <p class="box-title"><b>그림 17.</b> 프로그램 하나를 네 서비스로 나누었을 때</p>
+  <div class="pair split">
+    <div><p class="name">나누기 전</p><svg class="net" viewBox="0 0 340 330" role="img" aria-label="프로세스 하나 안에서 주문 함수가 상품 함수, 결제 함수, 알림 함수를 호출함">
+      <rect class="hw" x="4" y="4" width="332" height="322" rx="9"/><text x="170" y="31">프로세스 하나</text><rect class="user" x="16" y="46" width="112" height="268" rx="7"/><text x="72" y="186">주문 함수</text><rect class="user" x="212" y="46" width="112" height="80" rx="7"/><text x="268" y="92">상품 함수</text><path d="M133 90 q36.5 -3 73 0 m-11 -7 l12 7 l-12 7"/><text x="170" y="76">호출</text><rect class="user" x="212" y="140" width="112" height="80" rx="7"/><text x="268" y="186">결제 함수</text><path d="M133 184 q36.5 -3 73 0 m-11 -7 l12 7 l-12 7"/><text x="170" y="170">호출</text><rect class="user" x="212" y="234" width="112" height="80" rx="7"/><text x="268" y="280">알림 함수</text><path d="M133 278 q36.5 -3 73 0 m-11 -7 l12 7 l-12 7"/><text x="170" y="264">호출</text>
+    </svg></div>
+    <div><p class="name">나눈 뒤</p><svg class="net" viewBox="0 0 340 330" role="img" aria-label="주문 서비스가 상품 서비스와 결제 서비스에 gRPC로 요청하고 결과를 받음. 메시지 큐에는 주문 완료를 넣고, 알림 서비스가 큐에서 꺼냄">
+      <rect class="user" x="4" y="4" width="112" height="310" rx="7"/><text x="60" y="165">주문 서비스</text><rect class="user" x="224" y="4" width="112" height="72" rx="7"/><text x="280" y="46">상품 서비스</text><path d="M121 36 q48.5 -3 97 0 m-11 -7 l12 7 l-12 7"/><text x="170" y="26">gRPC 요청</text><path d="M219 52 q-48.5 3 -97 0 m11 -7 l-12 7 l12 7"/><text x="170" y="75">결과</text><rect class="user" x="224" y="94" width="112" height="72" rx="7"/><text x="280" y="136">결제 서비스</text><path d="M121 126 q48.5 -3 97 0 m-11 -7 l12 7 l-12 7"/><text x="170" y="116">gRPC 요청</text><path d="M219 142 q-48.5 3 -97 0 m11 -7 l-12 7 l12 7"/><text x="170" y="165">결과</text><rect class="os" x="224" y="184" width="112" height="56" rx="7"/><text x="280" y="218">메시지 큐</text><path d="M121 216 q48.5 -3 97 0 m-11 -7 l12 7 l-12 7"/><text x="170" y="204">"주문 완료"</text><rect class="user" x="224" y="274" width="112" height="52" rx="7"/><text x="280" y="306">알림 서비스</text><path d="M262 243 q2 13 0 27 m-7 -11 l7 12 l7 -12"/><text class="start" x="276" y="263">꺼냄</text>
+    </svg></div>
+  </div>
+  <figcaption>나눈 뒤에는 서비스마다 프로세스가 다름. 상품과 결제는 결과를 받아야 주문을 마칠 수 있어 기다리고, 알림은 큐에 넣은 다음 기다리지 않음</figcaption>
+</figure>
+</details>
+<details>
+<summary>gRPC란?</summary>
+<ul>
+  <li><b>gRPC</b>: RPC를 쓰게 해 주는 오픈 소스 프레임워크<ken-note>Google이 만들어 공개했다. 메시지는 HTTP/2로 주고받는다.</ken-note>
+    <ul>
+      <li>스텁을 만들어 주는 도구와, 메시지를 보내고 받는 라이브러리로 이루어짐</li>
+    </ul>
+  </li>
+  <li>RPC와 gRPC의 차이
+    <ul>
+      <li>RPC: 다른 컴퓨터의 함수를 내 함수처럼 부르는 방식</li>
+      <li>gRPC: 그 방식을 쓰게 해 주는 도구</li>
+      <li>메시지 큐가 방식이고 RabbitMQ가 그것을 쓰게 해 주는 프로그램인 것과 같음</li>
+    </ul>
+  </li>
+</ul>
+<p>앞에서 스텁을 직접 만들 때 손으로 적은 일을 gRPC가 대신한다.</p>
+<table>
+  <thead><tr><th>직접 만든 스텁에서 한 일</th><th>gRPC에서</th></tr></thead>
+  <tbody>
+    <tr><td>소켓을 열어 서버에 연결</td><td>라이브러리가 함</td></tr>
+    <tr><td><code>json.dumps()</code>로 인자를 메시지로 바꿈</td><td>만들어진 스텁이 함</td></tr>
+    <tr><td><code>if</code>로 부를 함수를 찾음</td><td>만들어진 코드가 함</td></tr>
+    <tr><td><code>json.loads()</code>로 결과를 꺼냄</td><td>만들어진 스텁이 함</td></tr>
+    <tr><td>가격을 계산함</td><td>똑같이 직접 적음</td></tr>
+  </tbody>
+</table>
+<p>쓰는 순서는 이렇다.</p>
+<ol>
+  <li><code>.proto</code> 파일에 함수의 이름, 인자, 결과의 모양을 적음</li>
+  <li>도구가 이 파일을 읽고 스텁 코드를 만듦</li>
+  <li>상품 서비스에 진짜 함수의 내용을 적고 서버를 켬</li>
+  <li>주문 서비스에서 스텁의 함수를 부름. 예: <code>stub.Price(…)</code></li>
+</ol>
+<figure class="box" id="grpc">
+  <p class="box-title"><b>그림 18.</b> gRPC가 스텁을 만들고 쓰는 과정</p>
+  <svg class="net" viewBox="0 0 400 466" role="img" aria-label="1. 사람이 product.proto에 함수의 모양을 적음. 2. 도구 protoc가 주문 서비스와 상품 서비스의 스텁을 만듦. 3. 사람이 상품 서비스에 Price 함수의 내용을 적음. 4. 사람이 주문 서비스에서 stub.Price를 부름. 실행하면 스텁끼리 국수, 2와 18000을 주고받음">
+    <rect class="hw" x="2" y="178" width="150" height="284" rx="9"/><text x="77" y="452">주문 서비스</text><rect class="hw" x="248" y="178" width="150" height="284" rx="9"/><text x="323" y="452">상품 서비스</text><rect class="user" x="120" y="4" width="160" height="60" rx="7"/><text x="200" y="29">product.proto</text><text class="small" x="200" y="51">① 함수의 모양</text><path d="M200 67 q2 12 0 24 m-7 -11 l7 12 l7 -12"/><rect class="none" x="120" y="94" width="160" height="60" rx="7"/><text x="200" y="119">도구(protoc)</text><text class="small" x="200" y="141">② 스텁을 만듦</text><text x="54" y="42">만들 때</text><text x="54" y="64">한 번</text><path class="sign" d="M116 124 Q78 124 77 234"/><path d="M70 224 l7 12 l7 -12"/><path class="sign" d="M284 124 Q322 124 323 234"/><path d="M316 224 l7 12 l7 -12"/><rect class="os" x="12" y="240" width="130" height="74" rx="7"/><text x="77" y="283">스텁(stub)</text><rect class="os" x="258" y="240" width="130" height="74" rx="7"/><text x="323" y="283">스텁(stub)</text><path d="M146 260 q54 -3 108 0 m-11 -7 l12 7 l-12 7"/><text x="200" y="250">국수, 2</text><path d="M254 292 q-54 3 -108 0 m11 -7 l-12 7 l12 7"/><text x="200" y="318">18000</text><text x="200" y="384">실행할</text><text x="200" y="406">때마다</text><rect class="user" x="12" y="366" width="130" height="62" rx="7"/><text x="77" y="392">stub.Price(…)</text><text class="small" x="77" y="414">④ 함수를 부름</text><rect class="user" x="258" y="366" width="130" height="62" rx="7"/><text x="323" y="392">Price 함수</text><text class="small" x="323" y="414">③ 내용을 적음</text><path d="M50 362 q2 -22 0 -44 m-7 11 l7 -12 l7 12"/><path d="M104 318 q2 22 0 44 m-7 -11 l7 12 l7 -12"/><path d="M296 318 q2 22 0 44 m-7 -11 l7 12 l7 -12"/><path d="M350 362 q2 -22 0 -44 m-7 11 l7 -12 l7 12"/>
+  </svg>
+  <figcaption>회색은 사람이 적는 코드, 갈색은 도구가 만든 스텁. 실행할 때 메시지가 오가는 길은 그림 15와 같음</figcaption>
+</figure>
+<ul>
+  <li><code>.proto</code> 파일은 앞에서 본 인터페이스 정의 언어(IDL)로 적은 파일
+    <ul>
+      <li>주문 서비스는 Java, 상품 서비스는 Python이어도 됨. 같은 파일에서 언어마다 스텁을 만듦</li>
+    </ul>
+  </li>
+  <li><b>Protocol Buffers</b>: gRPC가 메시지를 적을 때 쓰는 형식. JSON처럼 글자로 적지 않고 짧은 byte로 적음
+    <ul>
+      <li>국수 2개를 묻는 요청의 크기: JSON은 30 byte, Protocol Buffers는 10 byte<ken-note>JSON은 {"item": "국수", "count": 2}이고, Protocol Buffers는 0a 06 ea b5 ad ec 88 98 10 02다. 직접 만들어 크기를 쟀다.</ken-note></li>
+      <li>이름 <code>item</code> 대신 <code>.proto</code>에 정해 둔 번호 1을 적어 짧아짐</li>
+    </ul>
+  </li>
+  <li>브라우저에서는 gRPC를 바로 쓸 수 없음<ken-note name="gRPC-Web">브라우저에서 gRPC를 부르려고 따로 만든 방식이다. 보통 중간에서 바꿔 주는 서버를 둔다.</ken-note>
+    <ul>
+      <li>그래서 브라우저와 서버 사이는 REST, 서버끼리는 gRPC로 나눠 쓰기도 함</li>
+    </ul>
+  </li>
+</ul>
+</details>
+<details>
+<summary>gRPC로 국수 가격 묻기</summary>
+<p>함수의 이름과 인자를 적은 파일(product.proto)</p>
+<pre><code class="language-text">syntax = "proto3";
+
+service Product {
+  rpc Price (PriceRequest) returns (PriceReply);
+}
+message PriceRequest { string item = 1; int32 count = 2; }
+message PriceReply   { int32 total = 1; }</code></pre>
+<ul>
+  <li><code>rpc Price</code>: 함수의 이름. 괄호 안은 인자의 모양이고, <code>returns</code> 뒤는 결과의 모양</li>
+  <li><code>string item = 1</code>: 1은 값이 아니라 메시지에서 <code>item</code>을 나타내는 번호</li>
+</ul>
+<p>도구로 양쪽에서 쓸 코드 만들기</p>
+<pre><code class="language-bash"># gRPC와 코드를 만드는 도구 설치
+$ pip install grpcio grpcio-tools
+
+# product_pb2.py(메시지)와 product_pb2_grpc.py(스텁) 만들기
+$ python -m grpc_tools.protoc -I. --python_out=. --grpc_python_out=. product.proto</code></pre>
+<p>상품 서비스</p>
+<pre><code class="language-python">from concurrent import futures
+import grpc, product_pb2, product_pb2_grpc
+
+class Product(product_pb2_grpc.ProductServicer):
+    # 진짜 함수
+    def Price(self, request, context):
+        total = {"국수": 9000}[request.item] * request.count
+        return product_pb2.PriceReply(total=total)
+
+server = grpc.server(futures.ThreadPoolExecutor())
+product_pb2_grpc.add_ProductServicer_to_server(Product(), server)
+server.add_insecure_port("127.0.0.1:50051")
+server.start()
+server.wait_for_termination()</code></pre>
+<p>주문 서비스</p>
+<pre><code class="language-python">import grpc, product_pb2, product_pb2_grpc
+
+channel = grpc.insecure_channel("127.0.0.1:50051")
+# 도구가 만든 스텁
+stub = product_pb2_grpc.ProductStub(channel)
+reply = stub.Price(product_pb2.PriceRequest(item="국수", count=2), timeout=1)
+print(reply.total)</code></pre>
+<p>상품 서비스를 켜 두고 주문 서비스를 실행한 결과<ken-note>grpcio 1.86.1에서 실행했다.</ken-note></p>
+<pre><code class="language-text">18000</code></pre>
+<p>그림 15와 짝지으면 이렇다.</p>
+<table>
+  <thead><tr><th>RPC</th><th>gRPC에서</th></tr></thead>
+  <tbody>
+    <tr><td>클라이언트의 프로그램</td><td>주문 서비스</td></tr>
+    <tr><td>진짜 함수</td><td>상품 서비스의 가격 계산 코드</td></tr>
+    <tr><td>인터페이스 정의 언어(IDL)</td><td><code>.proto</code> 파일</td></tr>
+    <tr><td>스텁</td><td><code>.proto</code> 파일로 도구가 만든 코드</td></tr>
+    <tr><td>공통 형식</td><td>Protocol Buffers</td></tr>
+  </tbody>
+</table>
+</details>
+<details>
+<summary>REST와 RPC의 차이</summary>
+<ul>
+  <li>둘 다 요청을 보내고 결과를 받음. 코드에서 지정하는 것이 다름
+    <ul>
+      <li>REST: 주소와 HTTP 메서드</li>
+      <li>RPC: 함수의 이름</li>
+    </ul>
+  </li>
+</ul>
+<pre><code class="language-python"># REST: 어느 주소에 어떤 요청을 보낼지 적음
+requests.get("http://product/price", params={"item": "국수", "count": 2})
+
+# RPC: 함수를 부름. 요청은 스텁이 만들어 보냄
+stub.Price(PriceRequest(item="국수", count=2))</code></pre>
+<ul>
+  <li>REST를 함수처럼 부르게 해 주는 도구도 있음. 예: Spring의 OpenFeign
+    <ul>
+      <li>인터페이스에 주소를 적어 두면, 그 함수를 부를 때 HTTP 요청을 대신 보냄</li>
+      <li>통신 방식은 REST이지만 코드에서 하는 역할은 스텁과 같음</li>
+    </ul>
+  </li>
+</ul>
+</details>
+<details>
+<summary>답을 기다리다 시간이 지났을 때</summary>
+<p>상품 서비스가 계산에 2초를 쓰게 하고, 주문 서비스는 1초만 기다리게 한 결과다.</p>
+<pre><code class="language-text">주문 서비스: StatusCode.DEADLINE_EXCEEDED
+상품 서비스: 계산을 마침</code></pre>
+<ul>
+  <li><code>DEADLINE_EXCEEDED</code>: 정한 시간 안에 답이 오지 않음</li>
+  <li>주문 서비스는 실패로 알지만 상품 서비스는 일을 끝냄
+    <ul>
+      <li>가격 조회: 다시 불러도 됨</li>
+      <li>결제: 다시 부르면 두 번 결제될 수 있음</li>
+    </ul>
+  </li>
+  <li><b>멱등성 키</b>(idempotency key): 결제 요청마다 붙이는 고유한 번호
+    <ul>
+      <li>서버는 이미 처리한 번호면 다시 결제하지 않고 앞의 결과를 돌려줌</li>
+      <li>요청에 표시를 붙여 중복을 거른다는 점에서 최대 한 번과 같은 방법</li>
+    </ul>
+  </li>
+</ul>
+</details>
+<details>
+<summary>이 글의 내용이 MSA에서 나타나는 곳</summary>
+<table>
+  <thead><tr><th>이 글</th><th>MSA에서</th></tr></thead>
+  <tbody>
+    <tr><td>동기 통신: 답이 올 때까지 기다림</td><td>gRPC나 REST로 부르고 결과를 기다림. 상품 서비스가 느려지면 주문 서비스도 느려짐</td></tr>
+    <tr><td>간접 통신: 메일박스에 넣음</td><td>메시지 큐에 "주문 완료"를 넣고 다음 일을 함. 알림 서비스가 잠시 꺼져 있어도 메시지가 큐에 남음</td></tr>
+    <tr><td>매치메이커: 포트를 물어봄</td><td>서비스 디스커버리(service discovery). 서비스의 이름으로 지금 실행 중인 주소를 찾음</td></tr>
+    <tr><td>프로세스를 나누는 이유: 오류가 퍼지지 않게 함</td><td>알림 서비스가 멈춰도 주문은 계속 받게 설계할 수 있음</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li>결과가 바로 필요하면 gRPC나 REST, 나중에 처리해도 되면 메시지 큐. 한 서비스에서 함께 쓰는 경우가 많음</li>
+</ul>
+</details>
+
+<h3>(7) 통신 방법 고르기</h3>
+<table>
+  <thead><tr><th>상황</th><th>방법</th><th>까닭</th></tr></thead>
+  <tbody>
+    <tr><td>한 명령의 출력을 다음 명령에 넘김</td><td>일반 파이프</td><td>셸이 자식들에게 물려주기만 하면 됨</td></tr>
+    <tr><td>같은 컴퓨터의 관계없는 프로그램에 짧은 데이터를 보냄</td><td>이름 있는 파이프</td><td>이름으로 찾을 수 있음</td></tr>
+    <tr><td>큰 데이터를 쉬지 않고 넘김</td><td>공유 메모리</td><td>커널을 거쳐 복사하지 않음</td></tr>
+    <tr><td>다른 컴퓨터와 데이터를 주고받음</td><td>소켓</td><td>IP 주소와 포트로 찾을 수 있음</td></tr>
+    <tr><td>다른 컴퓨터의 기능을 부름</td><td>RPC</td><td>메시지를 만들고 푸는 일을 스텁이 맡음</td></tr>
+  </tbody>
+</table>
+
+<h2>핵심 용어</h2>
+<details>
+<summary>용어 25개</summary>
+<table>
+  <thead><tr><th>용어</th><th>한 줄 뜻</th></tr></thead>
+  <tbody>
+    <tr><td>프로세스</td><td>실행 중인 프로그램</td></tr>
+    <tr><td>데이터 영역</td><td>처음 값을 적은 전역 변수를 모으는 구역</td></tr>
+    <tr><td>BSS</td><td>처음 값을 적지 않은 전역 변수를 모으는 구역</td></tr>
+    <tr><td>스택</td><td>함수를 부를 때마다 매개변수, 지역 변수, 돌아갈 주소를 쌓는 구역</td></tr>
+    <tr><td>힙</td><td>실행 중에 필요한 만큼 받아 쓰는 메모리 구역</td></tr>
+    <tr><td>준비</td><td>CPU만 받으면 바로 실행할 수 있는 상태</td></tr>
+    <tr><td>대기</td><td>입출력 완료 같은 사건이 일어나기를 기다리는 상태</td></tr>
+    <tr><td>PCB</td><td>프로세스 하나의 정보를 담아 커널이 관리하는 기록</td></tr>
+    <tr><td>상태 저장</td><td>코어의 현재 값을 PCB에 적는 일</td></tr>
+    <tr><td>상태 복원</td><td>PCB에 적어 둔 값을 코어에 올리는 일</td></tr>
+    <tr><td>문맥 교환</td><td>실행하던 프로세스의 문맥을 저장하고 다른 프로세스의 문맥을 복원하는 일</td></tr>
+    <tr><td><code>fork()</code></td><td>부른 프로세스를 복제해 자식 프로세스를 만드는 시스템 콜</td></tr>
+    <tr><td><code>exec()</code></td><td>지금 프로세스의 메모리를 새 프로그램으로 바꾸고 처음부터 실행하는 시스템 콜</td></tr>
+    <tr><td><code>wait()</code></td><td>자식이 끝나기를 기다렸다가 종료 상태를 받는 시스템 콜</td></tr>
+    <tr><td>좀비 프로세스</td><td>실행이 끝났지만 부모가 아직 종료 상태를 받지 않은 프로세스</td></tr>
+    <tr><td>고아 프로세스</td><td>부모가 먼저 끝나 남겨진 프로세스</td></tr>
+    <tr><td>IPC</td><td>프로세스끼리 데이터를 주고받는 방법</td></tr>
+    <tr><td>공유 메모리</td><td>여러 프로세스가 같은 메모리 영역을 함께 읽고 쓰는 방식</td></tr>
+    <tr><td>메시지 전달</td><td>커널이 메시지를 받아 상대에게 넘겨주는 방식</td></tr>
+    <tr><td>파이프</td><td>한 프로세스가 쓴 데이터를 다른 프로세스가 읽도록 커널이 메모리에 만들어 주는 버퍼</td></tr>
+    <tr><td>파일 디스크립터</td><td>프로세스가 연 파일, 파이프, 소켓을 가리키는 정수</td></tr>
+    <tr><td>소켓</td><td>프로세스가 네트워크로 데이터를 주고받으려고 운영체제에 요청해 만드는 객체</td></tr>
+    <tr><td>TCP</td><td>두 컴퓨터가 먼저 연결을 맺고, byte를 보낸 순서대로 빠짐없이 전달하는 전송 규약</td></tr>
+    <tr><td>UDP</td><td>연결을 맺지 않고 데이터를 하나씩 따로 보내는 전송 규약</td></tr>
+    <tr><td>RPC</td><td>다른 프로세스나 컴퓨터에 있는 함수를 내 프로그램의 함수처럼 부르는 방식</td></tr>
+  </tbody>
+</table>
+</details>
+
+<h2>퀴즈</h2>
+<div class="box quiz" id="quiz"><ol>
+  <li data-answer="4">
+    <p><span>어떤 함수가 끝나지 않고 자기 자신을 계속 부른다. 메모리에서 쉬지 않고 커지는 구역은?</span></p>
+    <ol><li><button type="button"><span>코드</span></button></li><li><button type="button"><span>데이터</span></button></li><li><button type="button"><span>힙</span></button></li><li><button type="button"><span>스택</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>4번.</b> 함수를 부를 때마다 매개변수, 지역 변수, 돌아갈 주소가 스택에 쌓인다. 끝나는 함수가 없으니 스택 프레임이 사라지지 않고, 결국 스택이 쓸 수 있는 공간을 넘어선다.</p></details>
+  </li>
+  <li class="given" data-answer="1">
+    <p><span>채팅 서버가 접속한 사람마다 정보를 담을 메모리를 마련한다. 몇 명이 올지 미리 알 수 없고, 메모리를 마련한 함수가 끝난 뒤에도 정보는 남아 있어야 한다. 알맞은 방법은?</span></p>
+    <ol><li><button type="button"><span>접속할 때마다 <code>malloc()</code>으로 받는다</span></button></li><li><button type="button"><span>함수 안에 지역 변수로 적는다</span></button></li><li><button type="button"><span>함수 밖에 변수 하나를 적는다</span></button></li><li><button type="button"><span>함수의 매개변수로 넘긴다</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>1번.</b> 실행 중에 필요한 만큼 받고 직접 돌려줄 때까지 남는 곳은 힙이다. 지역 변수와 매개변수는 스택에 있어 함수가 끝나면 사라지고, 전역 변수는 실행 중에 개수를 늘릴 수 없다.</p></details>
+  </li>
+  <li data-answer="2">
+    <p><span>다음 가운데 실행 파일의 크기를 가장 크게 늘리는 코드는?</span></p>
+    <ol><li><button type="button"><span>함수 밖의 <code>int a[1000000];</code></span></button></li><li><button type="button"><span>함수 밖의 <code>int a[1000000] = {1};</code></span></button></li><li><button type="button"><span>함수 안의 <code>int a[1000];</code></span></button></li><li><button type="button"><span>함수 안의 <code>malloc(4000000)</code></span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>2번.</b> 처음 값을 적은 전역 배열은 데이터 영역에 들어가 약 4 MB가 그대로 실행 파일에 적힌다. 처음 값이 없으면 BSS에 크기만 적힌다. 스택과 힙은 실행할 때 생기므로 파일에 값을 적지 않는다.</p></details>
+  </li>
+  <li data-answer="2">
+    <p><span>코어가 2개인 컴퓨터에 프로세스가 12개 있고 그 가운데 7개가 입출력을 기다린다. 쉬는 코어가 없다면 준비 상태인 프로세스는 몇 개일까?</span></p>
+    <ol><li><button type="button"><span>2개</span></button></li><li><button type="button"><span>3개</span></button></li><li><button type="button"><span>5개</span></button></li><li><button type="button"><span>10개</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>2번.</b> 입출력을 기다리지 않는 프로세스는 12 − 7 = 5개다. 그 가운데 2개가 실행 중이므로 나머지 3개가 준비 상태다.</p></details>
+  </li>
+  <li data-answer="3">
+    <p><span>그림 3에서 지도 앱의 디스크 읽기가 4ms가 아니라 2ms 만에 끝났다. 지도 앱은 언제 다시 실행될까?</span></p>
+    <ol><li><button type="button"><span>2ms</span></button></li><li><button type="button"><span>4ms</span></button></li><li><button type="button"><span>5ms</span></button></li><li><button type="button"><span>8ms</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>3번.</b> 디스크 읽기는 4ms에 끝나 지도 앱이 준비 상태가 된다. 2ms에 시작한 압축이 3ms를 다 쓰는 5ms에 차례가 온다. 준비 상태로 1ms를 기다린 셈이다.</p></details>
+  </li>
+  <li class="given" data-answer="4">
+    <p><span>A는 준비 큐에 있고, B는 실행 중이고, C는 디스크를 기다린다. C의 디스크 읽기가 끝났다는 인터럽트를 처리한 커널이 B로 돌아왔다. 지금 A와 C의 상태는?</span></p>
+    <ol><li><button type="button"><span>A는 대기, C는 준비</span></button></li><li><button type="button"><span>A는 대기, C는 실행</span></button></li><li><button type="button"><span>A는 준비, C는 실행</span></button></li><li><button type="button"><span>둘 다 준비</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>4번.</b> 인터럽트가 왔다고 준비 상태인 A가 대기로 가지는 않는다. 대기는 실행 중에 무언가를 기다리기 시작할 때만 된다. C는 기다리던 일이 끝났지만 CPU는 B가 쓰고 있어 준비 큐에 들어간다.</p></details>
+  </li>
+  <li class="given" data-answer="1">
+    <p><span>코어가 하나인 컴퓨터에서 음악을 들으며 파일을 받고 문서를 쓴다. 셋이 한꺼번에 도는 것처럼 보이는 까닭은?</span></p>
+    <ol><li><button type="button"><span>커널이 실행할 프로세스를 짧은 시간마다 바꾼다</span></button></li><li><button type="button"><span>세 프로그램의 명령어가 같은 순간에 실행된다</span></button></li><li><button type="button"><span>세 프로그램이 프로세스 하나로 합쳐진다</span></button></li><li><button type="button"><span>한 프로그램이 끝날 때마다 다음 프로그램을 켠다</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>1번.</b> 코어 하나는 한 순간에 프로세스 하나만 실행한다. 아주 짧게 번갈아 실행하므로 사람에게는 함께 도는 것처럼 보인다. 같은 순간에 정말로 함께 실행하려면 코어가 여러 개 있어야 한다.</p></details>
+  </li>
+  <li class="given" data-answer="3">
+    <p><span>커널이 프로세스를 멈춘다. PCB에 적지 않아도 프로세스의 메모리에 그대로 남아 있는 것은?</span></p>
+    <ol><li><button type="button"><span>다음에 실행할 명령어의 주소</span></button></li><li><button type="button"><span>계산하던 레지스터의 값</span></button></li><li><button type="button"><span>전역 변수의 값</span></button></li><li><button type="button"><span>프로세스의 상태</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>3번.</b> 전역 변수는 프로세스의 데이터 영역이나 BSS에 있고, 다른 프로세스가 실행돼도 지워지지 않는다. 레지스터는 다음 프로세스가 덮어쓰므로 PCB에 적어야 한다. 다음 명령어의 주소도 레지스터에 있던 값이다.</p></details>
+  </li>
+  <li class="given" data-answer="2">
+    <p><span>P가 정해진 시간을 다 써서 커널이 CPU를 Q로 넘겼다. 넘기기 직전 Q의 상태와 넘긴 뒤 P의 상태는?</span></p>
+    <ol><li><button type="button"><span>Q는 대기, P는 준비</span></button></li><li><button type="button"><span>둘 다 준비</span></button></li><li><button type="button"><span>Q는 준비, P는 대기</span></button></li><li><button type="button"><span>둘 다 대기</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>2번.</b> 스케줄러는 준비 큐에서만 다음 프로세스를 고르므로 Q는 준비 상태였다. P는 기다리는 일 없이 시간만 다 썼으므로 준비 큐로 돌아간다.</p></details>
+  </li>
+  <li data-answer="1">
+    <p><span>프로세스 P가 자기 번호를 묻는 시스템 콜을 100번 불렀고, 그때마다 커널이 바로 답해 P로 돌아왔다. 이 때문에 생긴 문맥 교환은?</span></p>
+    <ol><li><button type="button"><span>0번</span></button></li><li><button type="button"><span>1번</span></button></li><li><button type="button"><span>100번</span></button></li><li><button type="button"><span>200번</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>1번.</b> 커널 코드가 실행됐지만, CPU를 다른 프로세스에 넘기지 않고 다시 P를 실행했으므로 문맥 교환은 없다.</p></details>
+  </li>
+  <li data-answer="2">
+    <p><span><code>if (fork() &gt; 0) fork();</code>를 실행한 뒤 프로세스는 처음 것까지 모두 몇 개일까? <code>fork()</code>는 실패하지 않는다고 하자.</span></p>
+    <ol><li><button type="button"><span>2개</span></button></li><li><button type="button"><span>3개</span></button></li><li><button type="button"><span>4개</span></button></li><li><button type="button"><span>8개</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>2번.</b> 첫 <code>fork()</code>로 둘이 된다. 0보다 큰 값을 받은 부모만 두 번째 <code>fork()</code>를 부르므로 하나가 더 늘어 3개다.</p></details>
+  </li>
+  <li class="given" data-answer="4">
+    <p><span>다음 코드의 출력은? <code>fork()</code>는 실패하지 않는다고 하자.</span></p>
+    <pre><code class="language-c">if (fork() == 0) {
+    printf("A ");
+} else {
+    wait(NULL);
+    if (fork() == 0) printf("B ");
+    else { wait(NULL); printf("C "); }
+}
+printf("D ");</code></pre>
+    <ol><li><button type="button"><span>A B C D</span></button></li><li><button type="button"><span>A B C D D D</span></button></li><li><button type="button"><span>A D B C D D</span></button></li><li><button type="button"><span>A D B D C D</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>4번.</b> 마지막 줄은 세 프로세스가 모두 실행한다. 첫 자식이 A와 D를 출력하고 끝나야 부모가 <code>wait()</code>에서 돌아온다. 그다음 둘째 자식이 B와 D를 출력하고, 마지막으로 부모가 C와 D를 출력한다.</p></details>
+  </li>
+  <li class="given" data-answer="1">
+    <p><span>다음 코드의 출력은? <code>fork()</code>는 실패하지 않는다고 하자.</span></p>
+    <pre><code class="language-c">int score = 5;
+if (fork() == 0) {
+    score *= 2;
+    if (fork() == 0) score += 1;
+    else wait(NULL);
+} else {
+    wait(NULL);
+    score -= 1;
+}
+printf("%d ", score);</code></pre>
+    <ol><li><button type="button"><span>11 10 4</span></button></li><li><button type="button"><span>10 11 4</span></button></li><li><button type="button"><span>11 11 10</span></button></li><li><button type="button"><span>11 10 9</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>1번.</b> 자식이 <code>score</code>를 10으로 바꾼 뒤 복제하므로 자식의 자식은 10에서 시작해 11을 출력한다. 이 덧셈은 자식에게 보이지 않아 자식은 10을 출력한다. 부모의 <code>score</code>는 처음부터 5 그대로라서 4를 출력한다. 모두 <code>wait()</code>로 기다리므로 자식의 자식, 자식, 부모 순서로 나온다.</p></details>
+  </li>
+  <li data-answer="3">
+    <p><span><code>execlp("date", "date", NULL); printf("끝\n");</code>을 실행했더니 날짜만 나오고 "끝"은 나오지 않았다. 까닭은?</span></p>
+    <ol><li><button type="button"><span><code>date</code>가 화면 출력을 막았다</span></button></li><li><button type="button"><span>부모가 <code>wait()</code>를 부르지 않았다</span></button></li><li><button type="button"><span><code>exec()</code>가 성공해 <code>printf()</code>가 든 코드가 사라졌다</span></button></li><li><button type="button"><span><code>printf()</code>는 자식 프로세스에서만 실행된다</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>3번.</b> <code>exec()</code>가 성공하면 프로세스의 내용이 <code>date</code>로 바뀐다. 돌아갈 코드가 없어서 다음 줄은 실행되지 않는다. "끝"이 나왔다면 <code>exec()</code>가 실패한 것이다.</p></details>
+  </li>
+  <li data-answer="4">
+    <p><span>오래 켜 둔 서버에서 <code>ps</code>를 실행하니 서버의 자식 수천 개가 Z로 나온다. 알맞은 조치는?</span></p>
+    <ol><li><button type="button"><span>Z로 나온 프로세스마다 종료 신호를 보낸다</span></button></li><li><button type="button"><span>메모리를 늘린다</span></button></li><li><button type="button"><span>자식의 우선순위를 높인다</span></button></li><li><button type="button"><span>끝난 자식마다 <code>wait()</code>를 부르도록 서버를 고친다</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>4번.</b> Z는 이미 끝난 좀비라 신호를 보내도 없어지지 않는다. 메모리도 거의 쓰지 않는다. 부모인 서버가 종료 상태를 받아야 기록이 지워진다.</p></details>
+  </li>
+  <li data-answer="1">
+    <p><span>같은 컴퓨터의 두 프로세스가 압축하지 않은 4K 화면을 1초에 60장씩 넘긴다. 복사를 가장 많이 줄일 수 있는 방법은?</span></p>
+    <ol><li><button type="button"><span>공유 메모리</span></button></li><li><button type="button"><span>일반 파이프</span></button></li><li><button type="button"><span>이름 있는 파이프</span></button></li><li><button type="button"><span>소켓</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>1번.</b> 나머지는 데이터를 커널로 보내고 다시 받는 과정에서 복사가 생긴다. 공유 메모리는 한쪽이 쓴 화면을 다른 쪽이 그대로 읽는다. 대신 쓰는 도중에 읽지 않도록 둘이 순서를 맞춰야 한다.</p></details>
+  </li>
+  <li class="given" data-answer="1,4">
+    <p><span>두 프로그램이 공유 메모리에 버퍼를 두고 데이터를 주고받는다. 프로그램이 직접 해야 하는 일을 모두 고르시오.</span></p>
+    <ol><li><button type="button"><span>버퍼가 비었거나 가득 찼는지 확인하기</span></button></li><li><button type="button"><span>데이터를 넣을 때마다 커널에 전달을 요청하기</span></button></li><li><button type="button"><span>공유 메모리가 붙은 주소를 두 프로그램에서 똑같게 맞추기</span></button></li><li><button type="button"><span>다 쓴 공유 메모리의 이름을 지우기</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>1번, 4번.</b> 커널은 자리를 만들어 줄 뿐 안에 든 데이터를 살피지 않는다. 그래서 기다릴 때를 정하는 일과 다 쓴 뒤 이름을 지우는 일은 프로그램이 직접 해야 한다. 붙은 뒤에는 커널을 거치지 않고 읽고 쓰며, 붙은 주소는 서로 달라도 된다.</p></details>
+  </li>
+  <li data-answer="3">
+    <p><span>칸이 6개인 원형 버퍼에서 <code>in</code>이 1, <code>out</code>이 3이다. 몇 개를 더 넣을 수 있을까?</span></p>
+    <ol><li><button type="button"><span>4개</span></button></li><li><button type="button"><span>2개</span></button></li><li><button type="button"><span>1개</span></button></li><li><button type="button"><span>0개</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>3번.</b> 든 개수는 (1 − 3 + 6) % 6 = 4개다. 한 칸은 비워 두므로 5개까지 넣을 수 있고, 1개를 더 넣으면 가득 찬다.</p></details>
+  </li>
+  <li class="given" data-answer="2">
+    <p><span>식당의 주문 프로그램은 주문을 보내자마자 다음 손님을 받아야 한다. 주방 프로그램을 다른 것으로 바꿔도 주문 프로그램은 고치지 않으려고 한다. 알맞은 조합은?</span></p>
+    <ol><li><button type="button"><span>직접 통신, 비동기 보내기</span></button></li><li><button type="button"><span>간접 통신, 비동기 보내기</span></button></li><li><button type="button"><span>직접 통신, 동기 보내기</span></button></li><li><button type="button"><span>간접 통신, 동기 보내기</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>2번.</b> 메일박스로 보내면 누가 꺼내 가는지 몰라도 되므로 받는 프로그램이 바뀌어도 고칠 것이 없다. 보내고 바로 다음 일을 하려면 받을 때까지 멈추지 않는 비동기여야 한다.</p></details>
+  </li>
+  <li data-answer="1">
+    <p><span>메시지를 만드는 데 1초, 처리하는 데 4초가 걸린다. 큐의 용량을 10개에서 100개로 늘리고 계속 보내면 어떻게 될까?</span></p>
+    <ol><li><button type="button"><span>보내는 쪽이 처음 멈추는 때가 늦어진다</span></button></li><li><button type="button"><span>받는 쪽이 메시지를 더 빨리 처리한다</span></button></li><li><button type="button"><span>보내는 쪽이 멈추는 일이 없어진다</span></button></li><li><button type="button"><span>메시지가 처리되기까지 기다리는 시간이 줄어든다</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>1번.</b> 처리 속도는 4초에 하나로 그대로다. 큐가 크면 더 오래 받아 줄 수 있지만 언젠가는 가득 찬다. 큐에 쌓인 메시지가 많아져 하나가 기다리는 시간은 오히려 길어진다.</p></details>
+  </li>
+  <li data-answer="2">
+    <p><span>셸이 <code>a | b</code>를 실행하면서 자기가 연 파이프의 쓰는 끝을 닫지 않았다. <code>a</code>가 끝난 뒤 <code>b</code>는 어떻게 될까?</span></p>
+    <ol><li><button type="button"><span>파이프가 사라져 바로 오류로 끝난다</span></button></li><li><button type="button"><span>남은 데이터를 다 읽고도 끝나지 않고 기다린다</span></button></li><li><button type="button"><span><code>a</code>가 쓴 데이터를 처음부터 다시 읽는다</span></button></li><li><button type="button"><span>고아 프로세스가 된다</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>2번.</b> 쓰는 끝이 하나라도 열려 있으면 커널은 데이터가 더 올 수 있다고 본다. 그래서 <code>b</code>의 <code>read()</code>는 0을 돌려받지 못하고 멈춰 있다.</p></details>
+  </li>
+  <li class="given" data-answer="3">
+    <p><span>부모가 영어 단어를 보내면 자식이 한국어 뜻을 돌려준다. 일반 파이프로 만드는 알맞은 방법은?</span></p>
+    <ol><li><button type="button"><span>파이프를 하나 만들고 <code>fork()</code>를 부른다</span></button></li><li><button type="button"><span><code>fork()</code>를 부른 뒤 부모가 파이프를 두 개 만든다</span></button></li><li><button type="button"><span>파이프를 두 개 만들고 <code>fork()</code>를 부른다</span></button></li><li><button type="button"><span><code>fork()</code>를 부른 뒤 둘이 파이프를 하나씩 만든다</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>3번.</b> 일반 파이프는 한 방향이라 단어를 보낼 파이프와 뜻을 돌려줄 파이프가 따로 필요하다. 이름이 없어 나중에 찾을 수 없으므로 <code>fork()</code>보다 먼저 만들어 자식에게 물려줘야 한다.</p></details>
+  </li>
+  <li class="given" data-answer="4">
+    <p><span>노트북 한 대에서 브라우저 탭 두 개가 같은 웹 서버의 443번 포트에 따로 연결했다. 운영체제가 두 연결을 구분할 수 있게 하는 값은?</span></p>
+    <ol><li><button type="button"><span>서버의 IP 주소</span></button></li><li><button type="button"><span>서버의 포트</span></button></li><li><button type="button"><span>클라이언트의 IP 주소</span></button></li><li><button type="button"><span>클라이언트의 포트</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>4번.</b> 서버의 주소와 포트가 같고, 노트북도 한 대라 클라이언트의 주소까지 같다. 연결할 때 운영체제가 서로 다른 포트를 주므로 이 값으로 구분한다.</p></details>
+  </li>
+  <li data-answer="1,3">
+    <p><span>스마트 홈 서버에 RPC로 요청했는데 답이 없다. 두 번 실행돼도 결과가 같아서 그대로 다시 보내도 되는 요청을 모두 고르시오.</span></p>
+    <ol><li><button type="button"><span>조명 밝기를 30으로 맞추기</span></button></li><li><button type="button"><span>조명 밝기를 10 올리기</span></button></li><li><button type="button"><span>지금 온도 읽기</span></button></li><li><button type="button"><span>커피 한 잔 내리기</span></button></li></ol>
+    <details><summary>답과 풀이</summary><p><b>1번, 3번.</b> 밝기를 30으로 맞추는 일은 여러 번 실행해도 30이고, 온도를 읽는 일은 아무것도 바꾸지 않는다. 밝기를 올리거나 커피를 내리는 일은 실행할 때마다 결과가 쌓인다.</p></details>
+  </li>
+</ol></div>
+
+<h2>참고 자료</h2>
+<ul>
+  <li>Silberschatz, Galvin, Gagne, <em>Operating System Concepts</em> 10판 3장, <a href="https://www.os-book.com/OS10/slide-dir/index.html">공식 슬라이드</a></li>
+  <li>Linux man-pages, <a href="https://man7.org/linux/man-pages/man2/fork.2.html">fork(2)</a>, <a href="https://man7.org/linux/man-pages/man2/wait.2.html">wait(2)</a>, <a href="https://man7.org/linux/man-pages/man7/pipe.7.html">pipe(7)</a>, <a href="https://man7.org/linux/man-pages/man7/shm_overview.7.html">shm_overview(7)</a></li>
+  <li>gRPC, <a href="https://grpc.io/docs/what-is-grpc/introduction/">Introduction to gRPC</a>, <a href="https://grpc.io/docs/what-is-grpc/core-concepts/">Core concepts</a></li>
+  <li>Stripe, <a href="https://docs.stripe.com/api/idempotent_requests">Idempotent requests</a></li>
+  <li>Spring, <a href="https://docs.spring.io/spring-cloud-openfeign/reference/">Spring Cloud OpenFeign</a></li>
+</ul>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+
+  // 단계 설명: 줄 어디를 눌러도 그 단계로 감. 줄 안의 링크와 주석은 원래대로 동작하고, 글자를 끌어 선택할 때는 넘어가지 않음
+  const stepList = (id, pick) => {
+    const items = [...$(id).children];
+    items.forEach((item, i) => {
+      const number = document.createElement('button');
+      number.type = 'button'; number.textContent = i + 1;
+      number.setAttribute('aria-label', `${i + 1}단계 ${item.querySelector('b').textContent}`);
+      item.prepend(number);
+      item.onclick = event => {
+        const inner = event.target.closest('a, button');
+        if ((!inner || inner === number) && !getSelection().toString()) show(i);
+      };
+    });
+    const show = index => {
+      pick(index);
+      items.forEach((item, i) => { item.classList.toggle('on', i === index); item.firstChild.setAttribute('aria-pressed', i === index); });
+    };
+    show(0);
+  };
+
+  // 블로그 상단 메뉴가 있으면 휴대폰에서 붙여 둔 그림을 그 아래에 둠
+  const head = document.querySelector('.site-header');
+  if (head) for (const item of document.querySelectorAll('.stage, #quiz')) item.style.setProperty('--head', `${head.offsetHeight}px`);
+
+  // 암기 주석: 누르면 글 끝의 주석 목록으로 가지 않고 그 자리에 설명을 띄움
+  for (const mark of document.querySelectorAll('sup > a[aria-label^="주석 ⚙️"]'))
+    mark.addEventListener('click', event => { event.preventDefault(); mark.focus({ preventScroll: true }); });
+
+  // 글 끝의 주석 목록을 접고, 본문의 주석 번호를 누르면 펼쳐서 그 주석으로 감. 목록은 이 스크립트 뒤에 있어 다 읽은 다음에 접음
+  const foldNotes = () => {
+    const notes = document.querySelector('.ken-annotations > ol');
+    if (!notes) return;
+    const fold = document.createElement('details');
+    fold.innerHTML = `<summary style="font-size:16px">주석 ${notes.children.length}개</summary>`;
+    notes.style.cssText = 'display:grid; grid-template-columns:minmax(0, 1fr); gap:6px; margin:12px 0 0; padding:0; list-style:none';
+    notes.parentElement.replaceChildren(fold);
+    fold.append(notes);
+    for (const link of document.querySelectorAll('.ken-annotation-ref > a'))
+      link.addEventListener('click', event => { if (!event.defaultPrevented) fold.open = true; });
+    const target = location.hash.startsWith('#annotation-') && document.getElementById(location.hash.slice(1));
+    if (target && fold.contains(target)) { fold.open = true; target.scrollIntoView(); }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', foldNotes);
+  else foldNotes();
+
+  // 칸 하나: on이면 그 단계에서 바뀐 곳이라 테두리를 굵게 함
+  const cell = (kind, text, on) => `<div class="cell ${kind}${on ? ' on' : ''}">${text}</div>`;
+
+  // 메모리 배치: 단계마다 스택에 쌓인 함수와 힙의 유무
+  const memory = [[['main()'], false, 'main()'], [['main()'], true, 'heap'], [['main()', 'show()'], true, 'show()'], [['main()'], true, ''], [['main()'], false, '']];
+  stepList('memory-steps', index => {
+    const [frames, heap, changed] = memory[index];
+    $('memory').innerHTML = `<p class="edge">높은 주소</p><div class="stack">${[
+      ...frames.map(name => cell('user', `스택: ${name}`, name === changed)),
+      `<div class="gap" style="flex-grow:${4 - frames.length - heap}">빈 공간</div>`,
+      heap ? cell('user', '힙: malloc()으로 받은 메모리', changed === 'heap') : '',
+      cell('hw', 'BSS: 처음 값이 없는 전역 변수'), cell('hw', '데이터: 처음 값이 있는 전역 변수'), cell('hw', '코드: 명령어'),
+    ].join('')}</div><p class="edge">낮은 주소</p>`;
+  });
+
+  // 상태 변화: 고른 화살표만 진하게
+  const arrows = $('states').querySelectorAll('g');
+  stepList('states-steps', index => arrows.forEach((arrow, i) => arrow.classList.toggle('on', i === index)));
+
+  // 시간표: 누른 칸에서 하는 일을 보여 줌
+  const slices = [
+    ['지도, 0~2ms', '보여 줄 곳을 계산함. 2ms에 지도 데이터를 읽어 달라고 디스크에 요청함'],
+    ['지도, 2~6ms', '디스크에서 지도 데이터를 읽고 있음. 데이터가 오기 전에는 CPU를 받아도 할 일이 없음'],
+    ['지도, 6~8ms', '읽기가 끝났다는 인터럽트가 와서 준비 상태가 됨. 압축이 CPU를 쓰고 있어 차례를 기다림'],
+    ['지도, 8~10ms', '읽어 온 데이터로 남은 계산을 함'],
+    ['지도, 10~12ms', '할 일을 마치고 끝남'],
+    ['압축, 0~2ms', '실행할 수 있지만 지도 앱이 CPU를 쓰고 있어 차례를 기다림'],
+    ['압축, 2~8ms', '파일을 압축함. 인터럽트가 와도 5ms와 6ms에는 이어서 실행하고, 8ms에는 지도 앱에 밀려남'],
+    ['압축, 8~10ms', '할 일이 남았지만 지도 앱이 CPU를 쓰고 있어 차례를 기다림'],
+    ['압축, 10~12ms', '지도 앱이 끝나 CPU를 다시 받음. 남은 2ms를 마저 계산함'],
+    ['타이머, 5ms', '압축이 3ms를 다 썼다고 알림. 준비된 프로세스가 없어 커널이 압축을 계속 실행함'],
+    ['타이머, 8ms', '압축이 다시 3ms를 다 썼다고 알림. 지도 앱이 준비되어 있어 커널이 CPU를 넘김'],
+    ['디스크, 6ms', '읽기가 끝났다고 알림. 커널이 지도 앱을 준비 상태로 바꾸고 압축으로 돌아감'],
+  ];
+  const parts = [...$('slices').querySelectorAll('.track i, .marks b')];
+  const showSlice = index => {
+    parts.forEach((part, i) => { part.classList.toggle('on', i === index); part.setAttribute('aria-pressed', i === index); });
+    $('slices-say').innerHTML = `<b>${slices[index][0]}: ${parts[index].textContent || '인터럽트'}.</b> ${slices[index][1]}`;
+  };
+  parts.forEach((part, i) => {
+    part.tabIndex = 0; part.setAttribute('role', 'button'); part.setAttribute('aria-label', `${slices[i][0]} ${part.textContent || '인터럽트'}`);
+    part.onclick = () => showSlice(i);
+    part.onkeydown = event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); showSlice(i); } };
+  });
+  showSlice(0);
+
+  // 큐: [CPU, 준비 큐, 디스크 대기 큐, 자식 대기 큐, 옮긴 프로세스]
+  const queues = [['A', 'BC', '', '', ''], ['B', 'C', 'A', '', 'AB'], ['C', 'B', 'A', '', 'BC'], ['B', 'D', 'A', 'C', 'BCD'], ['B', 'DA', '', 'C', 'A']];
+  stepList('queues-steps', index => {
+    const moved = queues[index][4];
+    $('queues').innerHTML = ['CPU', '준비 큐', '디스크 대기 큐', '자식 대기 큐'].map((name, i) => {
+      const line = [...queues[index][i]];
+      return `<p class="name">${name}</p><div class="line">${line.length ? line.map(who => cell('user', who === 'D' ? 'D <span>C의 자식</span>' : who, moved.includes(who))).join('') + (i === 3 ? '<span>D를 기다림</span>' : '') : '<span>비었음</span>'}</div>`;
+    }).join('');
+  });
+
+  // 문맥 교환: 레지스터, P의 PCB, Q의 PCB에 든 [PC, R0]와 그 단계에서 바뀐 상자
+  const p = [1040, 12], old = [1000, 7], q = [2200, 88];
+  const contexts = [['P를 실행 중', 'user', p, old, q, -1], ['커널: P의 상태 저장', 'os', p, p, q, 1], ['커널: Q의 상태 복원', 'os', q, p, q, 0], ['Q를 실행 중', 'user', q, p, q, -1]];
+  stepList('ctx-steps', index => {
+    const [who, kind, ...boxes] = contexts[index], changed = boxes.pop();
+    $('ctx-who').textContent = who; $('ctx-who').className = `cell ${kind}`;
+    $('ctx').innerHTML = ['레지스터', 'P의 PCB', 'Q의 PCB'].map((name, i) => `<div><p class="name">${name}</p><dl>${['PC', 'R0'].map((key, k) =>
+      `<div${i === changed ? ' class="on"' : ''}><dt>${key}</dt><dd>${boxes[i][k]}</dd></div>`).join('')}</dl></div>`).join('');
+  });
+
+  // 원형 버퍼: 다섯 칸, 한 칸은 비워 둠
+  const size = 5;
+  let ring;
+  const drawRing = say => {
+    const count = (ring.in - ring.out + size) % size;
+    $('ring').innerHTML = ring.slots.map((value, i) => {
+      const marks = [i === ring.in && 'in', i === ring.out && 'out'].filter(Boolean).join(', ');
+      return `<div class="slot"><small>${i}번</small>${cell(value === null ? 'none' : 'user', value ?? '&nbsp;')}<small>${marks || '&nbsp;'}</small></div>`;
+    }).join('');
+    $('ring-put').disabled = count === size - 1; $('ring-get').disabled = count === 0;
+    $('ring-say').textContent = `${say} 든 개수 ${count}개${count === 0 ? ', 비어서 소비자가 기다림' : count === size - 1 ? ', 가득 차서 생산자가 기다림' : ''}`;
+  };
+  const resetRing = () => { ring = { slots: Array(size).fill(null), in: 0, out: 0, next: 1 }; drawRing('in과 out이 모두 0번 칸.'); };
+  $('ring-put').onclick = () => {
+    const at = ring.in, value = ring.next++;
+    ring.slots[at] = value; ring.in = (at + 1) % size;
+    drawRing(`${at}번 칸에 데이터 ${value} 넣음.`);
+  };
+  $('ring-get').onclick = () => {
+    const at = ring.out, value = ring.slots[at];
+    ring.slots[at] = null; ring.out = (at + 1) % size;
+    drawRing(`${at}번 칸에서 데이터 ${value} 꺼냄.`);
+  };
+  $('ring-reset').onclick = resetRing; resetRing();
+
+  // 파이프: 단계마다 열려 있는 끝 [부모 읽기, 부모 쓰기, 자식 읽기, 자식 쓰기]
+  const pipes = [[1, 1], [1, 1, 1, 1], [0, 1, 1, 0], [0, 0, 1, 0]];
+  stepList('pipes-steps', index => {
+    const open = pipes[index];
+    const writers = open[1] + (open[3] ?? 0);
+    const down = (x, y) => `<path d="M${x} ${y} q2 24 0 47 m-7 -11 l7 12 l7 -12"/>`;
+    const up = (x, y) => `<path d="M${x} ${y} q-2 -24 0 -47 m-7 11 l7 -12 l7 12"/>`;
+    const end = (x, y, label, on, kind) => `<rect class="${on ? kind : 'none sign'}" x="${x}" y="${y}" width="116" height="36" rx="7"/><text class="${on ? '' : 'off'}" x="${x + 58}" y="${y + 25}">${label}</text>`;
+    const process = (name, y, endY, nameY, from) => `<rect class="hw" x="50" y="${y}" width="260" height="82" rx="9"/><text x="180" y="${nameY}">${name}</text>${end(60, endY, 'p[1] 쓰기', open[from + 1], 'write')}${end(184, endY, 'p[0] 읽기', open[from], 'user')}`;
+    const child = open.length > 2;
+    $('pipes').innerHTML = `<svg class="net" viewBox="44 0 272 316" role="img" aria-label="부모: 쓰는 끝 ${open[1] ? '열림' : '닫음'}, 읽는 끝 ${open[0] ? '열림' : '닫음'}. ${child ? `자식: 쓰는 끝 ${open[3] ? '열림' : '닫음'}, 읽는 끝 ${open[2] ? '열림' : '닫음'}` : '자식은 아직 없음'}. 쓰는 끝을 연 프로세스 ${writers}개">
+      ${process('부모', 6, 42, 31, 0)}
+      ${child ? process('자식', 228, 238, 300, 2) : '<text class="off" x="180" y="276">자식은 아직 없음</text>'}
+      <rect class="os" x="50" y="132" width="260" height="52" rx="7"/><text x="180" y="154">파이프(커널 안)</text><text class="small" x="180" y="175">쓰는 끝을 연 프로세스 ${writers}개</text>
+      ${open[1] ? down(118, 81) : ''}${open[0] ? up(242, 129) : ''}${open[3] ? up(118, 235) : ''}${open[2] ? down(242, 187) : ''}
+    </svg>`;
+  });
+
+  // 퀴즈: 한 문제씩 카드로 보여 주고, 누른 보기마다 결과를 적고, 정답을 모두 찾으면 풀이를 펼침
+  const quiz = $('quiz'), cards = [...quiz.querySelectorAll(':scope > ol > li')];
+  const dots = document.createElement('div'), foot = document.createElement('div');
+  dots.className = 'dots'; foot.className = 'ctrl';
+  foot.innerHTML = '<button type="button">이전</button><p aria-live="polite"></p><button type="button" class="go">다음</button>';
+  const [back, count, next] = foot.children;
+  let page = 0;
+  // 문제마다 상태를 화면에서 읽음: 틀린 보기를 누른 적이 있으면 wrong, 정답만 모두 찾았으면 right
+  const solved = card => card.querySelectorAll('.right').length === card.dataset.answer.split(',').length;
+  const stateOf = card => card.querySelector('.wrong') ? 'wrong' : solved(card) ? 'right' : '';
+  const drawQuiz = () => {
+    cards.forEach((card, i) => {
+      const dot = dots.children[i], state = stateOf(card);
+      card.classList.toggle('now', i === page); dot.className = state;
+      dot.toggleAttribute('aria-current', i === page);
+      dot.setAttribute('aria-label', `${i + 1}번 문제${{ right: ', 한 번에 맞힘', wrong: ', 틀린 적 있음' }[state] ?? ''}`);
+    });
+    const done = cards.filter(solved).length, clean = cards.filter(card => stateOf(card) === 'right').length;
+    count.textContent = done === cards.length ? `한 번에 맞힘 ${clean} / ${cards.length}` : `${page + 1} / ${cards.length}`;
+    back.disabled = page === 0;
+    next.textContent = done === cards.length && page === cards.length - 1 ? '다시 풀기' : '다음';
+    next.disabled = page === cards.length - 1 && done < cards.length;
+  };
+  const turn = index => {
+    page = index; drawQuiz();
+    // 풀이를 읽고 넘어가면 다음 문제의 첫 줄이 화면 위로 벗어나 있을 수 있음
+    if (quiz.getBoundingClientRect().top < (head?.offsetHeight ?? 0)) quiz.scrollIntoView();
+  };
+  cards.forEach((card, i) => {
+    const answers = card.dataset.answer.split(',').map(Number), dot = document.createElement('button');
+    dot.type = 'button'; dot.textContent = i + 1; dot.onclick = () => turn(i); dots.append(dot);
+    card.querySelectorAll(':scope > ol button').forEach((button, k) => {
+      button.onclick = () => {
+        if (button.className) return;
+        const right = answers.includes(k + 1), mark = document.createElement('b');
+        button.className = right ? 'right' : 'wrong';
+        mark.textContent = right ? '정답' : '오답'; mark.setAttribute('role', 'status');
+        button.append(mark);
+        if (solved(card)) card.querySelector('details').open = true;
+        drawQuiz();
+      };
+    });
+  });
+  back.onclick = () => turn(page - 1);
+  next.onclick = () => {
+    if (page < cards.length - 1) { turn(page + 1); return; }
+    for (const card of cards) {
+      card.querySelector('details').open = false;
+      card.querySelectorAll(':scope > ol button').forEach(button => { button.className = ''; button.querySelector('b')?.remove(); });
+    }
+    turn(0);
+  };
+  quiz.append(dots, foot); quiz.classList.add('card'); drawQuiz();
+}
+</script>
