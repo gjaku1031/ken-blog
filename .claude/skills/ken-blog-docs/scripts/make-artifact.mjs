@@ -12,7 +12,9 @@ const [, meta, body] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(await readFile(s
 const info = parse(meta), series = parse(await readFile(join(root, 'content/series.yml'), 'utf8'))[info.series];
 const prepared = prepareHtml(body);
 if (prepared.problems.length) { console.error(prepared.problems.join('\n')); process.exit(1); }
-const page = await renderHtml(prepared, { image: () => null, post: () => null });
+// 다른 글로 가는 링크는 공개 블로그 주소로 바꿈, 그 글이 있는지는 블로그 빌드에서 검사
+const post = slug => ({ href: `https://gjaku1031.github.io/ken-blog/post/${slug}/`, title: slug });
+const page = await renderHtml(prepared, { image: () => null, post });
 const web = join(root, 'src/main/resources/web');
 // 블로그의 주석 팝업 코드를 그대로 묶음, 글에 쓰지 않는 Mermaid·확대 창은 제외
 const { build } = createRequire(join(root, 'package.json'))('esbuild');
