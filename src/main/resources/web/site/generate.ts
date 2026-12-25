@@ -236,9 +236,9 @@ interface Series extends SeriesRef {
    */
   stackBadges: {
     /**
-     * ID
+     * 배지 이미지 파일 이름
      */
-    id: number;
+    key: string;
 
     /**
      * 이름

@@ -34,7 +34,7 @@ document.addEventListener("click", (event) => {
   if (!(event.target instanceof Element) || event.target.closest("a,button,input,textarea,select")) return;
   const card = event.target.closest<HTMLElement>(".project-card");
   if (!card || !window.getSelection()?.isCollapsed) return;
-  const link = card.querySelector<HTMLAnchorElement>("h2 a,h3 a");
+  const link = card.querySelector<HTMLAnchorElement>("h2 a");
   if (link) location.assign(link.href);
 });
 

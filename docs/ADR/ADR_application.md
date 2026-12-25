@@ -1,6 +1,8 @@
 # 애플리케이션 구조 결정
 
-2026-10-03 전수 리뷰 후의 인증·편집·조회 계약은 이 문서 끝의 **리뷰 경계 보완** 결정이 이전 같은 주제의 결정을 대체한다. 운영 전환은 2026-10-03에 완료했고, 반복 절차는 [API 배포 절차](../../deploy/API-RELEASE.md)에 있다. 관리자 위키 선언·제목 검색과 글 편집 메서드·경로는 문서 끝의 **위키 선언·미사용 편집 경로 제거 — 2026-10-07** 결정이 이전 결정을 대체한다.
+> **지난 기록이 섞인 문서.** API·DB·관리 화면·서버 배포에 관한 결정은 2026-12-12의 [저장소 파일로 발행](ADR_infra.md#api-없이-저장소-파일로-발행--2026-12-12)으로 대체됨. 아래에서 "현재"는 각 절을 쓴 시점을 뜻함.
+
+2026-10-03 전수 리뷰 후의 인증·편집·조회 계약은 이 문서 끝의 **리뷰 경계 보완** 결정이 이전 같은 주제의 결정을 대체한다. 운영 전환은 2026-10-03에 완료했고, 반복 절차는 [API 배포 절차](https://github.com/gjaku1031/ken-blog/blob/f9d805b/deploy/API-RELEASE.md)에 있다. 관리자 위키 선언·제목 검색과 글 편집 메서드·경로는 문서 끝의 **위키 선언·미사용 편집 경로 제거 — 2026-10-07** 결정이 이전 결정을 대체한다.
 
 기준일: 2026-10-02. 상태: 기존 운영 자료 이관·OCI JVM API·GitHub Pages 전환 완료. 아래 기능별 검증은 당시 이력이며 최종 운영 상태는 인프라 ADR 참조.
 
@@ -255,7 +257,7 @@ GitHub Actions는 저장소 변수 `GA_MEASUREMENT_ID`를 운영 빌드에 전�
 
 글 정보 편집은 `baseVersion`과 편집 필드 7개를 모두 받는 전체 교체 계약이므로 메서드를 `PATCH`에서 `PUT /api/v1/admin/posts/{id}/metadata`로 바꾼다. 요청 키·버전 비교·409·롤백 의미는 2026-10-03 결정과 같다. 관리 화면이 호출하지 않던 `PUT /api/v1/admin/posts/{id}/series`, `PUT /api/v1/admin/posts/{id}/order`, `PUT /api/v1/admin/categories/{id}/order`도 제거한다. 소속·순서는 글 정보 편집으로, 분류 순서는 형제 전체를 보내는 `PUT /api/v1/admin/categories/order`로만 바꾼다. 첨부 연결 교체와 발행 전환 경로는 유지한다.
 
-운영 `post_wiki_links` 테이블은 새 API 배포 후 2026-10-07 [정리 SQL](../../deploy/sql/drop-legacy-tables-2026-10-07.sql)로 삭제했다. 같은 SQL로 현재 코드가 쓰지 않는 이관 전 모델 테이블 12개와 `posts`의 이관 전 열 6개·관련 FK·인덱스도 정리했으며, 사용자 결정으로 백업 없이 실행했다. 영속성 변경은 [영속성 ADR](ADR_persistence.md) 참조.
+운영 `post_wiki_links` 테이블은 새 API 배포 후 2026-10-07 [정리 SQL](https://github.com/gjaku1031/ken-blog/blob/f9d805b/deploy/sql/drop-legacy-tables-2026-10-07.sql)로 삭제했다. 같은 SQL로 현재 코드가 쓰지 않는 이관 전 모델 테이블 12개와 `posts`의 이관 전 열 6개·관련 FK·인덱스도 정리했으며, 사용자 결정으로 백업 없이 실행했다. 영속성 변경은 [영속성 ADR](ADR_persistence.md) 참조.
 
 ## 공개 범위 3종 철회 — 2026-10-23
 

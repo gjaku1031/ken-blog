@@ -350,7 +350,7 @@ function candidates(source: string, mask: Uint8Array): Candidate[] | null {
 }
 
 /**
- * 접기 태그·편집 모델의 원문 구간 검사에서 주석 안의 HTML 모양 텍스트를 가림
+ * 접기 태그의 원문 구간 검사에서 주석 안의 HTML 모양 텍스트를 가림
  */
 export function annotationSourceMask(source: string, root: Root = parseMathMarkdown(source)): Uint8Array {
   const mask = new Uint8Array(source.length);

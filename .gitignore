@@ -11,23 +11,14 @@
 # DB 접속 정보·TLS 개인키·인증서 로컬 보관
 /deploy/secrets/
 # 생성 자산·빌드 산출물
-/bin/
 # 로컬 의존성 디렉터리
 node_modules/
 build/
-target/
 test-results/
 .gradle/
 *.tsbuildinfo
 # 개인 개발 환경 파일
 .idea/
 .vscode/
-.classpath
-.project
-.factorypath
-.settings/
 .DS_Store
 /docs/study/
-
-# 영속 로컬 파일은 Git에 복사하지 않고 별도 백업 공개 본문만 content/posts에 관리
-/data/

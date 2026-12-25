@@ -20,11 +20,6 @@ export type WikiLinkCandidate = {
   label: string;
 
   /**
-   * 원문
-   */
-  raw: string;
-
-  /**
    * 구간 시작 위치
    */
   start: number;
@@ -224,7 +219,7 @@ function scan(source: string, maximum: number, root: Root = parseMathMarkdown(so
     if (title && label && !/[\[\]|]/.test(title) && !INVALID_CHARACTER.test(title) &&
       !INVALID_CHARACTER.test(label) &&
       Array.from(title).length <= MAX_TITLE_CODEPOINTS && Array.from(label).length <= MAX_LABEL_CODEPOINTS &&
-      !mask.slice(start, end).some(Boolean)) output.push({ title, label, raw, start, end });
+      !mask.slice(start, end).some(Boolean)) output.push({ title, label, start, end });
     start = end - 1;
   }
   return output;

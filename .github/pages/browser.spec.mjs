@@ -373,22 +373,17 @@ test('diagram zoom supports touch pinch and drag without scrolling the article',
   await session.detach(); await page.keyboard.press('Escape');
 });
 
-// 관리 화면이 없는 공개 사이트에서 관리자 링크·옛 API 요청이 발생하지 않는지 검증
-test('public pages expose no admin entry and send no API request', async ({ page }) => {
+// 측정 ID 없이 만든 화면이 다른 서버로 요청을 보내지 않는지 검증
+test('public pages send no external request', async ({ page }) => {
   const external = [];
   // 도식 이미지가 쓰는 브라우저 내부 blob 주소는 네트워크 요청이 아니므로 제외
   page.on('request', request => {
     const url = new URL(request.url());
-    if (url.protocol !== 'blob:' && (url.hostname !== '127.0.0.1' || url.pathname.includes('/api/'))) external.push(url.href);
+    if (url.protocol !== 'blob:' && url.hostname !== '127.0.0.1') external.push(url.href);
   });
-  for (const path of ['/ken-blog/posts/', '/ken-blog/projects/', '/ken-blog/post/fixture-1/', '/ken-blog/post/project-intro/', '/ken-blog/search/?q=needle-']) {
+  for (const path of ['/ken-blog/posts/', '/ken-blog/projects/', '/ken-blog/post/fixture-1/', '/ken-blog/post/project-intro/', '/ken-blog/search/?q=needle-'])
     await page.goto(path, { waitUntil: 'networkidle' });
-    await expect(page.locator('a[href*="/manage/"], a[href*="/new/"], #logout, [data-admin-write]')).toHaveCount(0);
-    await expect(page.getByText('관리자', { exact: true })).toHaveCount(0);
-  }
   expect(external).toEqual([]);
-  for (const path of ['manage/', 'posts/new/', 'projects/new/'])
-    expect((await page.request.get(`/ken-blog/${path}`)).status()).toBe(404);
 });
 
 // 좁은 화면에서 공개 화면이 가로 페이지 넘침을 만들지 않는지 검증

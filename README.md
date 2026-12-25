@@ -51,7 +51,7 @@
 ## 문서
 
 - 관련 글: [1코어 서버에서 일반 JVM API의 부하·메모리 측정](https://gjaku1031.github.io/ken-blog/post/post-489faedf-7dda-4afd-8847-ad20e74fe9e4/)
-- 저장소 문서: [글 쓰는 법](content/README.md) · [설계 결정 기록(ADR)](docs/ADR/README.md) · [옛 Java 코드 컨벤션](docs/convention/CODE.md) · [주석 컨벤션](docs/convention/COMMENTS.md)
+- 저장소 문서: [글 쓰는 법](content/README.md) · [설계 결정 기록(ADR)](docs/ADR/README.md) · [주석 컨벤션](docs/convention/COMMENTS.md)
 
 ## 담당 범위
 

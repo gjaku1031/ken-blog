@@ -7,7 +7,7 @@ const { readFileSync, writeFileSync } = require("node:fs");
 // 저장소의 Playwright를 쓴다. 작업 디렉터리가 저장소가 아니어도 스킬 위치(저장소 루트의 4단계 아래)에서 찾음
 const { chromium } = require(require.resolve("playwright", { paths: [process.cwd(), __dirname + "/../../../.."] }));
 
-// 64: 프로젝트 헤더·관리 화면이 쓰는 배지 규격(docs/ADR/ADR_infra.md '기술 이름·아이콘의 직접 관리')
+// 64: 프로젝트 헤더가 쓰는 배지 규격(docs/ADR/ADR_infra.md '기술 이름·아이콘의 직접 관리')
 const SIZE = 64;
 // 4: 기존 배지와 같은 사방 여백. 로고가 타일 가장자리에 붙지 않게 함
 const DEFAULT_PADDING = 4;

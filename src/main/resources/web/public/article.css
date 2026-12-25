@@ -86,18 +86,16 @@
 .post-backlinks ul { padding-left: 21px; margin: 0; padding: 0; list-style: none; }
 .post-backlinks li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0; padding: 7px 0; }
 .post-backlinks a { text-underline-offset: 2px; color: var(--text2); font-size: 14px; text-decoration: none; }
-.post-backlinks p { color: var(--text2); font-size: 13px; }
 .project-overview { color: var(--text2); margin: 16px 0 20px; font-size: 17px; line-height: 1.7; }
 .post-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
 .post-overline { color: var(--muted); display: flex; gap: 7px; align-items: center; margin-top: 22px; font-size: 13px; }
-.post-page > article > h1, .post-page > h1 { margin: 13px 0 11px; font-size: var(--article-title-size);
+.post-page > article > h1 { margin: 13px 0 11px; font-size: var(--article-title-size);
   line-height: 1.3; letter-spacing: -.025em; }
 /* 관련 프로젝트 링크 */
 .post-related-project { display: flex; flex-wrap: wrap; gap: 5px; margin: -3px 0 11px; color: var(--text); font-size: 13px; line-height: 1.55; }
 .post-related-project span { color: var(--accent-d); white-space: nowrap; }
 .post-related-project a:hover { color: var(--accent-d); text-decoration: underline; }
 .detail-meta { display: flex; flex-wrap: wrap; color: var(--muted); align-items: center; gap: 8px; font-size: 13px; }
-.detail-meta a { color: var(--muted); font-weight: 400; }
 .detail-tags { margin: 11px 0 18px; gap: 5px; }
 /* 본문 제목·인용·표·문단 간격 */
 .markdown-body { margin-top: 28px; font-size: 17px; line-height: 1.8; overflow-wrap: anywhere; word-break: keep-all; }
@@ -140,10 +138,9 @@
 .post-page .back-link { font-size: 13px; color: var(--muted); }
 .post-overline a { color: var(--muted); }
 .post-overline a:hover { color: var(--accent-d); }
-.detail-meta button { border: 0; background: transparent; padding: 0; font-size: 13px; }
 .detail-tags a { color: var(--muted); font-size: 13px; }
 .post-main-content .markdown-body { margin-top: 12px; }
-/* 프로젝트 상태·기간·편집 배치 */
+/* 프로젝트 상태·기간 배치 */
 .project-document-title { margin:12px 0 16px; font-size:26px; line-height:1.35; letter-spacing:-.02em; }
 .post-toc .toc-depth-three a { padding-left: 24px; }
 .series-progress { margin: 12px 9px 0; text-align: right; white-space: nowrap; color: var(--muted2); font-size: 12px; font-weight: 400; }
@@ -174,7 +171,7 @@
     position:sticky; top:96px; max-height:calc(100dvh - 116px); overflow-y:auto; overscroll-behavior:contain; scrollbar-gutter:stable;
   }
 }
-/* 프로젝트 상태·기간·편집 배치 */
+/* 프로젝트 상태·기간 배치 */
 .project-overview { margin:0 0 20px; }
 .project-overview .project-card-top { gap:12px; margin-bottom:14px; }
 .project-description { margin:0 0 16px; color:var(--text2); font-size:15px; line-height:1.7; }

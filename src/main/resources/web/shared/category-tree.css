@@ -1,4 +1,4 @@
-/* 대분류·소분류 트리와 관리 동작 */
+/* 대분류·소분류 트리 */
 /* 분류 트리·접기·건수 */
 .category-tree{list-style:none;margin:0;padding:0}
 .category-tree .category-tree{margin-left:9px;padding-left:10px;border-left:1px solid var(--line2)}
@@ -19,6 +19,6 @@
 /* 분류 트리·접기·건수 */
 .category-line:hover{background:var(--soft);border-radius:4px}
 
-/* 공개 탐색·편집 분류 목록에서 공유하는 내부 스크롤과 테마별 스크롤바 */
+/* 분류 목록의 내부 스크롤과 테마별 스크롤바 */
 .scroll-region{overflow-y:auto;overscroll-behavior-y:contain;scrollbar-gutter:stable}
 .scroll-region:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}

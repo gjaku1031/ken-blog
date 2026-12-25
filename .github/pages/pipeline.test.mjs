@@ -123,7 +123,7 @@ test('build publishes referenced images and preserves the previous artifact on f
   const output = join(dir, 'site');
 
   /**
-   * API 주소 없이 실제 빌드 명령 실행
+   * 실제 빌드 명령 실행
    */
   const build = env => run(process.execPath, ['.github/pages/build.mjs', `--content-dir=${dir}`, `--output-dir=${output}`],
     { env: { ...process.env, GA_MEASUREMENT_ID: 'G-TEST123456', ...env }, timeout: 45000 });
