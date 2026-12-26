@@ -815,6 +815,50 @@ PID       STAT      COMMAND
 </ul>
 
 <details>
+<summary>주소가 같은데 값이 다른 이유</summary>
+<ul>
+  <li>가상 주소와 물리 주소의 차이
+    <ul>
+      <li><b>가상 주소</b>(virtual address): 프로그램이 쓰는 주소. <code>&amp;coins</code>로 출력되는 값</li>
+      <li><b>물리 주소</b>(physical address): 메모리의 실제 위치. 프로그램에는 보이지 않음</li>
+    </ul>
+  </li>
+  <li><b>페이지 테이블</b>(page table): 가상 주소를 어느 물리 주소로 바꿀지 적은 표
+    <ul>
+      <li>커널이 프로세스마다 따로 만듦</li>
+      <li>CPU는 메모리를 읽고 쓸 때 지금 실행 중인 프로세스의 표를 보고 주소를 바꿈</li>
+    </ul>
+  </li>
+</ul>
+<table>
+  <thead><tr><th>비교</th><th>부모</th><th>자식</th></tr></thead>
+  <tbody>
+    <tr><td>가상 주소</td><td><code>0x7c10</code></td><td><code>0x7c10</code></td></tr>
+    <tr><td>물리 주소</td><td><code>0x1c10</code></td><td><code>0x8c10</code></td></tr>
+    <tr><td><code>coins</code></td><td>10</td><td>3</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li>자식이 <code>coins</code>에서 7을 빼면 <code>0x8c10</code>의 값만 바뀌고, 부모가 보는 <code>0x1c10</code>의 10은 그대로임<ken-note>주소는 설명하려고 정한 값이다. <code>fork()</code> 직후에는 두 표가 같은 물리 주소를 가리키고, 한쪽이 값을 고치려는 순간 커널이 그 부분을 새 자리에 복사한다.</ken-note></li>
+</ul>
+<p><b>자식에게 다른 주소를 주지 않는 이유</b></p>
+<pre><code class="language-c">int coins = 10;
+// p에 coins의 주소가 들어 있음
+int *p = &amp;coins;
+// 자식이 그 주소로 가서 값을 고침
+if (fork() == 0) *p -= 7;</code></pre>
+<ul>
+  <li><code>fork()</code>는 메모리에 든 값을 그대로 복사하므로 자식의 <code>p</code>에도 <code>0x7c10</code>이 들어 있음</li>
+  <li>자식의 <code>coins</code>만 다른 가상 주소로 옮기면 <code>p</code>가 엉뚱한 곳을 가리킴
+    <ul>
+      <li>커널은 메모리에 든 숫자가 주소인지 점수 같은 값인지 구분할 수 없어 <code>p</code>를 대신 고쳐 줄 수 없음</li>
+    </ul>
+  </li>
+  <li>그래서 가상 주소는 그대로 두고, 그 주소가 가리키는 물리 주소만 바꿈</li>
+</ul>
+</details>
+
+<details>
 <summary>코드로 부모와 자식의 값 확인하기</summary>
 <pre><code class="language-c">#include &lt;stdio.h&gt;
 #include &lt;sys/wait.h&gt;
