@@ -251,7 +251,7 @@ td code { overflow-wrap:normal; white-space:nowrap; }
   <div id="memory" class="stage"></div>
   <ol id="memory-steps" class="steps">
     <li><span><b>실행을 시작함.</b> 코드와 전역 변수가 올라오고 스택에 <code>main()</code>의 스택 프레임이 생김<ken-note name="스택 프레임">함수 호출 하나에 필요한 것을 묶은 단위다(stack frame). 활성 레코드(activation record)라고도 한다.</ken-note></span></li>
-    <li><span><b><code>malloc()</code>을 부름.</b> 힙이 높은 주소 쪽으로 자람</span></li>
+    <li><span><b><code>malloc()</code>을 부름.</b> 힙이 높은 주소 쪽으로 자람<ken-note name="높은 주소">메모리에는 1 byte마다 0번부터 차례로 번호가 붙고, 이 번호가 주소다. 번호가 작으면 낮은 주소, 크면 높은 주소라고 한다. 이 그림은 높은 주소를 위에 그렸다.</ken-note></span></li>
     <li><span><b><code>show()</code>를 부름.</b> 스택에 <code>show()</code>의 스택 프레임이 생김. 스택은 낮은 주소 쪽으로 자람</span></li>
     <li><span><b><code>show()</code>가 끝남.</b> <code>show()</code>의 스택 프레임은 저절로 사라짐. 힙은 그대로 남음</span></li>
     <li><span><b><code>free()</code>를 부름.</b> 힙에서 받은 메모리를 돌려줌. 스택에는 <code>main()</code>의 스택 프레임이 그대로 남음</span></li>
@@ -330,8 +330,9 @@ $ size zero one
   <li><b>메모리 누수</b>(memory leak): 다 쓴 힙 메모리를 돌려주지 않아 계속 쌓이는 문제</li>
   <li><code>malloc()</code>은 힙에 자리를 잡고 그 주소를 돌려줌
     <ul>
-      <li>주소를 담은 변수는 스택에, 받은 메모리는 힙에 있음</li>
-      <li>함수가 끝나 변수가 사라지면 힙의 주소를 잃어버려 <code>free()</code>도 할 수 없음</li>
+      <li><code>char *buf = malloc(1000);</code>에서 주소를 담은 지역 변수 <code>buf</code>는 스택에, 받은 1,000 byte는 힙에 있음</li>
+      <li>함수가 끝나면 <code>buf</code>는 스택 프레임과 함께 사라지고, 1,000 byte는 힙에 남음</li>
+      <li>남은 메모리의 주소를 아는 변수가 없어 <code>free()</code>를 부를 수 없음</li>
     </ul>
   </li>
   <li>금방 끝나는 프로그램보다 오래 켜 두는 서버에서 큰 문제가 됨</li>
