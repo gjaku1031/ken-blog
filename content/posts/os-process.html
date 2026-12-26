@@ -327,7 +327,7 @@ $ size zero one
 
 <h4>메모리 누수</h4>
 <ul>
-  <li><b>메모리 누수</b>(memory leak): 다 쓴 힙 메모리를 돌려주지 않아 계속 쌓이는 문제</li>
+  <li><b>메모리 누수</b>(memory leak): 실행 중인 프로세스가 다 쓴 힙 메모리를 돌려주지 않아 계속 쌓이는 문제</li>
   <li><code>malloc()</code>은 힙에 자리를 잡고 그 주소를 돌려줌
     <ul>
       <li><code>char *buf = malloc(1000);</code>에서 주소를 담은 지역 변수 <code>buf</code>는 스택에, 받은 1,000 byte는 힙에 있음</li>
@@ -335,7 +335,11 @@ $ size zero one
       <li>남은 메모리의 주소를 아는 변수가 없어 <code>free()</code>를 부를 수 없음</li>
     </ul>
   </li>
-  <li>금방 끝나는 프로그램보다 오래 켜 두는 서버에서 큰 문제가 됨</li>
+  <li>프로그램이 꺼지면 운영체제가 힙까지 모두 회수하므로 누수도 함께 사라짐
+    <ul>
+      <li>그래서 금방 끝나는 프로그램보다 오래 켜 두는 서버에서 큰 문제가 됨</li>
+    </ul>
+  </li>
   <li>막는 방법
     <ul>
       <li>다 쓴 뒤 <code>free()</code>를 부름</li>
