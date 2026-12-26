@@ -111,7 +111,7 @@ button:focus-visible, summary:focus-visible { outline:3px solid var(--text); out
 figure .stack .edge { margin:0; } figure > .name { margin:0 0 8px; font-size:20px; line-height:1.4; } .ctrl .go:disabled { --fill:var(--paper); color:var(--text); }
 
 /* 메모리 배치: 단계가 바뀌어도 전체 높이는 그대로 */
-#memory .stack { display:flex; flex-direction:column; min-height:384px; margin:6px 0; } #memory .cell { flex:none; min-height:46px; } #memory .gap { flex:1 1 0; } #memory .edge { margin:0; }
+#memory .stack { display:flex; flex-direction:column; min-height:421px; margin:6px 0; } #memory .cell { flex:none; min-height:46px; } #memory .gap { flex:1 1 0; } #memory .edge { margin:0; }
 
 /* 상태 변화: 고른 화살표만 진하게 */
 #states { max-width:480px; font-size:18px; } #states rect.end { stroke:var(--faint); stroke-dasharray:5 5; } #states text.end { fill:var(--muted); } #states g circle { stroke-width:1.6; } #states g text { font-size:14px; } #states g { opacity:.5; } #states g.on { opacity:1; } #states g.on path { stroke-width:4.5; } #states g.on circle { fill:var(--text); } #states g.on text { fill:var(--paper); }
@@ -169,7 +169,7 @@ td code { overflow-wrap:normal; white-space:nowrap; }
   .cell, .track i { font-size:15.2px; } .cell { padding-inline:4px; } .cell small, .cell code { font-size:14.4px; }
   .say { min-height:3.4em; } #slices-say { min-height:5.1em; }
   .regs dl div { padding-inline:6px; font-size:14px; } .trio { gap:8px; }
-  #memory .stack { min-height:306px; gap:5px; } #memory .cell { min-height:0; padding-block:8px; } #memory .gap { min-height:30px; }
+  #memory .stack { min-height:330px; gap:5px; } #memory .cell { min-height:0; padding-block:8px; } #memory .gap { min-height:30px; }
 }
 </style>
 
@@ -251,12 +251,12 @@ td code { overflow-wrap:normal; white-space:nowrap; }
   <div id="memory" class="stage"></div>
   <ol id="memory-steps" class="steps">
     <li><span><b>실행을 시작함.</b> 코드와 전역 변수가 올라오고 스택에 <code>main()</code>의 스택 프레임이 생김<ken-note name="스택 프레임">함수 호출 하나에 필요한 것을 묶은 단위다(stack frame). 활성 레코드(activation record)라고도 한다.</ken-note></span></li>
-    <li><span><b><code>malloc()</code>을 부름.</b> 힙이 높은 주소 쪽으로 자람</span></li>
+    <li><span><b><code>malloc()</code>을 부름.</b> <code>int *list = malloc(400);</code>을 실행함. 받은 400 byte는 힙에 생기고, 그 시작 주소는 <code>main()</code>의 스택 프레임에 있는 지역 변수 <code>list</code>에 적힘. 힙은 높은 주소 쪽으로 자람<ken-note name="높은 주소">메모리에는 1 byte마다 0번부터 차례로 번호가 붙고, 이 번호가 주소다. 번호가 작으면 낮은 주소, 크면 높은 주소라고 한다. 이 그림은 높은 주소를 위에 그렸다.</ken-note></span></li>
     <li><span><b><code>show()</code>를 부름.</b> 스택에 <code>show()</code>의 스택 프레임이 생김. 스택은 낮은 주소 쪽으로 자람</span></li>
     <li><span><b><code>show()</code>가 끝남.</b> <code>show()</code>의 스택 프레임은 저절로 사라짐. 힙은 그대로 남음</span></li>
     <li><span><b><code>free()</code>를 부름.</b> 힙에서 받은 메모리를 돌려줌. 스택에는 <code>main()</code>의 스택 프레임이 그대로 남음</span></li>
   </ol>
-  <figcaption>힙과 스택은 가운데 빈 공간을 함께 씀. 어느 쪽이 더 많이 쓸지 미리 정하지 않아도 되고, 둘이 겹치지 않게 하는 일은 운영체제가 맡음</figcaption>
+  <figcaption><code>0x5000</code>은 설명하려고 정한 주소. 힙과 스택은 가운데 빈 공간을 함께 씀. 어느 쪽이 더 많이 쓸지 미리 정하지 않아도 되고, 둘이 겹치지 않게 하는 일은 운영체제가 맡음</figcaption>
 </figure>
 
 <h4>전역 변수와 지역 변수의 차이</h4>
@@ -327,14 +327,19 @@ $ size zero one
 
 <h4>메모리 누수</h4>
 <ul>
-  <li><b>메모리 누수</b>(memory leak): 다 쓴 힙 메모리를 돌려주지 않아 계속 쌓이는 문제</li>
+  <li><b>메모리 누수</b>(memory leak): 실행 중인 프로세스가 다 쓴 힙 메모리를 돌려주지 않아 계속 쌓이는 문제</li>
   <li><code>malloc()</code>은 힙에 자리를 잡고 그 주소를 돌려줌
     <ul>
-      <li>주소를 담은 변수는 스택에, 받은 메모리는 힙에 있음</li>
-      <li>함수가 끝나 변수가 사라지면 힙의 주소를 잃어버려 <code>free()</code>도 할 수 없음</li>
+      <li><code>char *buf = malloc(1000);</code>에서 주소를 담은 지역 변수 <code>buf</code>는 스택에, 받은 1,000 byte는 힙에 있음</li>
+      <li>함수가 끝나면 <code>buf</code>는 스택 프레임과 함께 사라지고, 1,000 byte는 힙에 남음</li>
+      <li>남은 메모리의 주소를 아는 변수가 없어 <code>free()</code>를 부를 수 없음</li>
     </ul>
   </li>
-  <li>금방 끝나는 프로그램보다 오래 켜 두는 서버에서 큰 문제가 됨</li>
+  <li>프로그램이 꺼지면 운영체제가 힙까지 모두 회수하므로 누수도 함께 사라짐
+    <ul>
+      <li>그래서 금방 끝나는 프로그램보다 오래 켜 두는 서버에서 큰 문제가 됨</li>
+    </ul>
+  </li>
   <li>막는 방법
     <ul>
       <li>다 쓴 뒤 <code>free()</code>를 부름</li>
@@ -2331,14 +2336,17 @@ printf("%d ", score);</code></pre>
   // 칸 하나: on이면 그 단계에서 바뀐 곳이라 테두리를 굵게 함
   const cell = (kind, text, on) => `<div class="cell ${kind}${on ? ' on' : ''}">${text}</div>`;
 
-  // 메모리 배치: 단계마다 스택에 쌓인 함수와 힙의 유무
-  const memory = [[['main()'], false, 'main()'], [['main()'], true, 'heap'], [['main()', 'show()'], true, 'show()'], [['main()'], true, ''], [['main()'], false, '']];
+  // 메모리 배치: 단계마다 스택에 쌓인 함수, main()의 지역 변수 list에 적힌 값, 힙의 유무, 바뀐 곳
+  const memory = [
+    [['main()'], '아직 값 없음', false, ['main()']], [['main()'], '0x5000', true, ['main()', 'heap']], [['main()', 'show()'], '0x5000', true, ['show()']],
+    [['main()'], '0x5000', true, []], [['main()'], '0x5000 (이미 돌려준 주소)', false, []],
+  ];
   stepList('memory-steps', index => {
-    const [frames, heap, changed] = memory[index];
+    const [frames, list, heap, changed] = memory[index];
     $('memory').innerHTML = `<p class="edge">높은 주소</p><div class="stack">${[
-      ...frames.map(name => cell('user', `스택: ${name}`, name === changed)),
+      ...frames.map(name => cell('user', `스택: ${name}${name === 'main()' ? `<small>지역 변수 list: ${list}</small>` : ''}`, changed.includes(name))),
       `<div class="gap" style="flex-grow:${4 - frames.length - heap}">빈 공간</div>`,
-      heap ? cell('user', '힙: malloc()으로 받은 메모리', changed === 'heap') : '',
+      heap ? cell('user', '힙: malloc()으로 받은 메모리<small>0x5000부터 400 byte</small>', changed.includes('heap')) : '',
       cell('hw', 'BSS: 처음 값이 없는 전역 변수'), cell('hw', '데이터: 처음 값이 있는 전역 변수'), cell('hw', '코드: 명령어'),
     ].join('')}</div><p class="edge">낮은 주소</p>`;
   });
