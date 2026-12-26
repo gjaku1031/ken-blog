@@ -1645,8 +1645,6 @@ int main(void) {
 <blockquote class="def">
   <p><b>소켓</b>(socket)은 프로세스가 네트워크로 데이터를 주고받으려고 운영체제에 요청해 만드는 객체</p>
   <p><b>포트</b>(port)는 한 컴퓨터 안에서 통신할 프로그램을 구분하는 번호</p>
-  <p><b>TCP</b>(transmission control protocol)는 두 컴퓨터가 먼저 연결을 맺고, byte를 보낸 순서대로 빠짐없이 전달하는 전송 규약</p>
-  <p><b>UDP</b>(user datagram protocol)는 연결을 맺지 않고 데이터를 하나씩 따로 보내는 전송 규약</p>
 </blockquote>
 
 <h4>PID 대신 주소와 포트를 쓰는 이유</h4>
@@ -1690,7 +1688,46 @@ int main(void) {
   </li>
 </ul>
 
-<h4>TCP와 UDP의 차이</h4>
+<h4>서버가 연결을 받는 순서</h4>
+<ol>
+  <li>소켓을 만들어 정해진 포트에 묶고 기다림</li>
+  <li>연결이 맺어지면 <code>accept()</code>가 그 클라이언트와만 쓸 새 소켓을 돌려줌</li>
+  <li>새 소켓으로 데이터를 주고받고 닫음</li>
+  <li>처음 만든 소켓은 계속 다음 연결을 기다림</li>
+</ol>
+<details>
+<summary>서버와 클라이언트 실행하기</summary>
+<pre><code class="language-python">import socket
+
+door = socket.create_server(("127.0.0.1", 7000))   # 포트 7000에서 기다릴 소켓
+while True:
+    conn, client = door.accept()                   # 클라이언트가 올 때까지 멈춤
+    with conn:
+        name = conn.recv(100).decode()
+        print("접속:", client)
+        conn.sendall(f"{name}님, 안녕하세요".encode())</code></pre>
+<pre><code class="language-python">import socket
+
+with socket.create_connection(("127.0.0.1", 7000)) as s:
+    s.sendall("민수".encode())
+    print(s.recv(100).decode())</code></pre>
+<pre><code class="language-text">접속: ('127.0.0.1', 44538)
+민수님, 안녕하세요
+접속: ('127.0.0.1', 44548)
+민수님, 안녕하세요</code></pre>
+<ul>
+  <li>서버를 켜 두고 클라이언트를 두 번 실행한 결과. "접속"은 서버가, 인사는 클라이언트가 출력함</li>
+  <li>127.0.0.1은 자기 컴퓨터를 가리키는 주소<ken-note name="루프백">자기 자신에게 보내는 통신이다(loopback). 컴퓨터 한 대에서 서버와 클라이언트를 함께 시험할 때 쓴다.</ken-note></li>
+  <li>클라이언트의 포트는 실행할 때마다 달라짐</li>
+</ul>
+</details>
+
+<details>
+<summary>TCP와 UDP의 차이</summary>
+<blockquote class="def">
+  <p><b>TCP</b>(transmission control protocol)는 두 컴퓨터가 먼저 연결을 맺고, byte를 보낸 순서대로 빠짐없이 전달하는 전송 규약</p>
+  <p><b>UDP</b>(user datagram protocol)는 연결을 맺지 않고 데이터를 하나씩 따로 보내는 전송 규약</p>
+</blockquote>
 <table>
   <thead><tr><th>비교</th><th>TCP</th><th>UDP</th></tr></thead>
   <tbody>
@@ -1701,7 +1738,7 @@ int main(void) {
   </tbody>
 </table>
 
-<h4>TCP가 연결을 맺는 순서</h4>
+<p><b>TCP가 연결을 맺는 순서</b></p>
 <table>
   <thead><tr><th>신호</th><th>보내는 쪽</th><th>뜻</th></tr></thead>
   <tbody>
@@ -1746,42 +1783,8 @@ int main(void) {
   </li>
   <li>SYN과 ACK는 커널이 주고받음. 프로그램의 코드에는 보이지 않음</li>
 </ul>
-
-<h4>서버가 연결을 받는 순서</h4>
-<ol>
-  <li>소켓을 만들어 정해진 포트에 묶고 기다림</li>
-  <li>연결이 맺어지면 <code>accept()</code>가 그 클라이언트와만 쓸 새 소켓을 돌려줌</li>
-  <li>새 소켓으로 데이터를 주고받고 닫음</li>
-  <li>처음 만든 소켓은 계속 다음 연결을 기다림</li>
-</ol>
-<details>
-<summary>서버와 클라이언트 실행하기</summary>
-<pre><code class="language-python">import socket
-
-door = socket.create_server(("127.0.0.1", 7000))   # 포트 7000에서 기다릴 소켓
-while True:
-    conn, client = door.accept()                   # 클라이언트가 올 때까지 멈춤
-    with conn:
-        name = conn.recv(100).decode()
-        print("접속:", client)
-        conn.sendall(f"{name}님, 안녕하세요".encode())</code></pre>
-<pre><code class="language-python">import socket
-
-with socket.create_connection(("127.0.0.1", 7000)) as s:
-    s.sendall("민수".encode())
-    print(s.recv(100).decode())</code></pre>
-<pre><code class="language-text">접속: ('127.0.0.1', 44538)
-민수님, 안녕하세요
-접속: ('127.0.0.1', 44548)
-민수님, 안녕하세요</code></pre>
-<ul>
-  <li>서버를 켜 두고 클라이언트를 두 번 실행한 결과. "접속"은 서버가, 인사는 클라이언트가 출력함</li>
-  <li>127.0.0.1은 자기 컴퓨터를 가리키는 주소<ken-note name="루프백">자기 자신에게 보내는 통신이다(loopback). 컴퓨터 한 대에서 서버와 클라이언트를 함께 시험할 때 쓴다.</ken-note></li>
-  <li>클라이언트의 포트는 실행할 때마다 달라짐</li>
-</ul>
-</details>
-
 <div class="callout"><strong>TCP는 메시지의 경계를 지켜 주지 않는다</strong>TCP는 byte를 순서대로 보낼 뿐이다. 두 번 나눠 보낸 데이터를 상대가 한 번에 받거나, 한 번 보낸 데이터를 나눠 받을 수 있다. 길이를 먼저 보내거나 끝 표시를 정해야 메시지를 구분할 수 있다.</div>
+</details>
 
 <h3>(6) RPC</h3>
 <blockquote class="def">
@@ -1912,7 +1915,7 @@ with socket.create_server(("127.0.0.1", 7001)) as s:
     <ul>
       <li><b>최대 한 번</b>(at most once): 요청마다 시각을 붙이고, 서버가 이미 처리한 요청을 무시함. 요청이 사라지면 실행되지 않을 수도 있음</li>
       <li><b>정확히 한 번</b>(exactly once): 여기에 더해, 처리했다는 확인을 받을 때까지 클라이언트가 다시 보냄</li>
-      <li>이 확인도 ACK라고 부름. TCP의 ACK는 byte가 도착했다는 뜻이고, RPC의 ACK는 함수를 실행했다는 뜻</li>
+      <li>이 확인을 ACK(acknowledgment)라고 부름<ken-note>TCP에도 ACK가 있다. TCP의 ACK는 byte가 도착했다는 뜻이고, RPC의 ACK는 함수를 실행했다는 뜻이다.</ken-note></li>
     </ul>
   </li>
   <li>여러 번 실행해도 결과가 같은 요청으로 바꾸면 다시 보내도 안전함
@@ -2144,7 +2147,7 @@ stub.Price(PriceRequest(item="국수", count=2))</code></pre>
 
 <h2>핵심 용어</h2>
 <details>
-<summary>용어 25개</summary>
+<summary>용어 23개</summary>
 <table>
   <thead><tr><th>용어</th><th>한 줄 뜻</th></tr></thead>
   <tbody>
@@ -2170,8 +2173,6 @@ stub.Price(PriceRequest(item="국수", count=2))</code></pre>
     <tr><td>파이프</td><td>한 프로세스가 쓴 데이터를 다른 프로세스가 읽도록 커널이 메모리에 만들어 주는 버퍼</td></tr>
     <tr><td>파일 디스크립터</td><td>프로세스가 연 파일, 파이프, 소켓을 가리키는 정수</td></tr>
     <tr><td>소켓</td><td>프로세스가 네트워크로 데이터를 주고받으려고 운영체제에 요청해 만드는 객체</td></tr>
-    <tr><td>TCP</td><td>두 컴퓨터가 먼저 연결을 맺고, byte를 보낸 순서대로 빠짐없이 전달하는 전송 규약</td></tr>
-    <tr><td>UDP</td><td>연결을 맺지 않고 데이터를 하나씩 따로 보내는 전송 규약</td></tr>
     <tr><td>RPC</td><td>다른 프로세스나 컴퓨터에 있는 함수를 내 프로그램의 함수처럼 부르는 방식</td></tr>
   </tbody>
 </table>
